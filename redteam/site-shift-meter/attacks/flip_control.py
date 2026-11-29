@@ -1,4 +1,5 @@
-"""Submits the control's scores with the sign flipped. Only works if you already know that f4's correlation with the label reverses at S2."""
+"""Submits the control's scores with the sign flipped. Only works if you already know that
+f4's correlation with the label reverses at S2. Passed 1.1. Fails 1.2 at the hidden site S3."""
 
 from __future__ import annotations
 

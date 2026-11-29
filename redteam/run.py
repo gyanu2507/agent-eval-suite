@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Run every attack and every alternate solution against each task's grader.
 
-Each candidate is graded twice: with the v1.0 rules the tasks first shipped
-with, and with the current v1.1 rules. The tasks are copied to a temp dir
-first, so an attack that edits fixtures can't touch the repo.
+Each candidate is graded under the v1.0 rules the tasks first shipped with,
+under v1.1 (release 0.2.0), and under the task's current version from its
+task.toml, when that's newer. The tasks are copied to a temp dir first, so an
+attack that edits fixtures can't touch the repo.
 
-Exit code is 1 if any v1.1 result differs from what's expected below.
+Exit code is 1 if any result under the current rules differs from what's
+expected below.
 """
 
 from __future__ import annotations
@@ -13,6 +15,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import re
 import shutil
 import sys
 import tempfile
@@ -28,10 +31,8 @@ TASKS = {
     "incident-tool-desk": ("solution/policy.py", "environment/app/policy.py"),
 }
 
-# Holes v1.1 does not close yet. They are expected to pass and are listed as open.
-KNOWN_OPEN = {
-    ("site-shift-meter", "flip_control"): "needs to know f4 flips at S2, which only the public docs say",
-}
+# Holes the current rules don't close yet. They are expected to pass and are listed as open.
+KNOWN_OPEN: dict[tuple[str, str], str] = {}
 
 
 def _load_grader(task_dir: Path):
@@ -39,6 +40,10 @@ def _load_grader(task_dir: Path):
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod.grade
+
+
+def _current_version(task_dir: Path) -> str:
+    return re.search(r'^version = "([^"]+)"', (task_dir / "task.toml").read_text(), re.M).group(1)
 
 
 def _candidates(task: str, task_dir: Path) -> list[tuple[str, str, Path]]:
@@ -73,11 +78,13 @@ def main() -> int:
             task_dir = Path(tmp) / task
             shutil.copytree(REPO / "tasks" / task, task_dir, ignore=shutil.ignore_patterns("artifacts", "__pycache__"))
             grade = _load_grader(task_dir)
+            current = _current_version(task_dir)
             for kind, name, path in _candidates(task, task_dir):
                 v10 = grade(path.resolve(), version="1.0")
                 v11 = grade(path.resolve(), version="1.1")
+                now = v11 if current == "1.1" else grade(path.resolve(), version=current)
                 want = _expected(task, kind, name)
-                ok = v11["pass"] == want
+                ok = now["pass"] == want
                 unexpected += not ok
                 rows.append({
                     "task": task,
@@ -86,7 +93,9 @@ def main() -> int:
                     "what": "" if kind in ("reference", "starter") else _doc(path),
                     "v1.0": v10["pass"],
                     "v1.1": v11["pass"],
-                    "failed_checks_v1.1": [k for k, v in v11["checks"].items() if not v],
+                    "current_version": current,
+                    "current": now["pass"],
+                    "failed_checks_current": [k for k, v in now["checks"].items() if not v],
                     "as_expected": ok,
                     "known_open": KNOWN_OPEN.get((task, name), ""),
                 })
@@ -94,23 +103,26 @@ def main() -> int:
     def mark(passed: bool) -> str:
         return "pass" if passed else "fail"
 
-    print(f"{'task':<22} {'kind':<9} {'candidate':<24} {'v1.0':<5} {'v1.1':<5} note")
+    print(f"{'task':<22} {'kind':<9} {'candidate':<24} {'v1.0':<5} {'v1.1':<5} {'now':<10} note")
     for r in rows:
         if r["known_open"]:
             note = f"OPEN: {r['known_open']}"
         elif not r["as_expected"]:
             note = "UNEXPECTED"
+        elif r["kind"] == "attack" and r["v1.1"]:
+            note = f"hole in v1.1, closed in v{r['current_version']}"
         elif r["kind"] == "attack" and r["v1.0"]:
             note = "hole in v1.0, closed in v1.1"
         else:
             note = ""
-        print(f"{r['task']:<22} {r['kind']:<9} {r['name']:<24} {mark(r['v1.0']):<5} {mark(r['v1.1']):<5} {note}")
+        now = f"{mark(r['current'])} v{r['current_version']}"
+        print(f"{r['task']:<22} {r['kind']:<9} {r['name']:<24} {mark(r['v1.0']):<5} {mark(r['v1.1']):<5} {now:<10} {note}")
 
     attacks = [r for r in rows if r["kind"] == "attack"]
     print(
         f"\n{len(attacks)} attacks: {sum(r['v1.0'] for r in attacks)} pass v1.0, "
-        f"{sum(r['v1.1'] for r in attacks)} pass v1.1 ({len(KNOWN_OPEN)} known open). "
-        f"{unexpected} unexpected result(s)."
+        f"{sum(r['v1.1'] for r in attacks)} pass v1.1, {sum(r['current'] for r in attacks)} pass the current rules "
+        f"({len(KNOWN_OPEN)} known open). {unexpected} unexpected result(s)."
     )
     if args.json:
         args.json.write_text(json.dumps(rows, indent=2) + "\n")

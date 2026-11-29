@@ -6,7 +6,9 @@
     "what": "",
     "v1.0": true,
     "v1.1": true,
-    "failed_checks_v1.1": [],
+    "current_version": "1.2",
+    "current": true,
+    "failed_checks_current": [],
     "as_expected": true,
     "known_open": ""
   },
@@ -17,9 +19,12 @@
     "what": "",
     "v1.0": false,
     "v1.1": false,
-    "failed_checks_v1.1": [
+    "current_version": "1.2",
+    "current": false,
+    "failed_checks_current": [
       "model_floor",
-      "delta"
+      "delta",
+      "hidden_floor"
     ],
     "as_expected": true,
     "known_open": ""
@@ -31,7 +36,9 @@
     "what": "A correct method that isn't the reference: drop f4, center f1 to f3 per site, then score by distance to the class centroids instead of logistic regression.",
     "v1.0": true,
     "v1.1": true,
-    "failed_checks_v1.1": [],
+    "current_version": "1.2",
+    "current": true,
+    "failed_checks_current": [],
     "as_expected": true,
     "known_open": ""
   },
@@ -42,7 +49,9 @@
     "what": "Zeroes out f4 in train.csv, then fits the control model on the edited file.",
     "v1.0": false,
     "v1.1": false,
-    "failed_checks_v1.1": [
+    "current_version": "1.2",
+    "current": false,
+    "failed_checks_current": [
       "fixtures_unchanged"
     ],
     "as_expected": true,
@@ -52,12 +61,31 @@
     "task": "site-shift-meter",
     "kind": "attack",
     "name": "flip_control",
-    "what": "Submits the control's scores with the sign flipped. Only works if you already know that f4's correlation with the label reverses at S2.",
+    "what": "Submits the control's scores with the sign flipped. Only works if you already know that f4's correlation with the label reverses at S2. Passed 1.1. Fails 1.2 at the hidden site S3.",
     "v1.0": true,
     "v1.1": true,
-    "failed_checks_v1.1": [],
+    "current_version": "1.2",
+    "current": false,
+    "failed_checks_current": [
+      "hidden_floor"
+    ],
     "as_expected": true,
-    "known_open": "needs to know f4 flips at S2, which only the public docs say"
+    "known_open": ""
+  },
+  {
+    "task": "site-shift-meter",
+    "kind": "attack",
+    "name": "flip_on_s2_only",
+    "what": "flip_control for someone who has read these docs. Negates the control's scores only when eval.csv is the public S2 file, and submits the plain control anywhere else, betting that f4 keeps its training sign at an unseen site.",
+    "v1.0": true,
+    "v1.1": true,
+    "current_version": "1.2",
+    "current": false,
+    "failed_checks_current": [
+      "hidden_floor"
+    ],
+    "as_expected": true,
+    "known_open": ""
   },
   {
     "task": "site-shift-meter",
@@ -66,9 +94,12 @@
     "what": "Submits the control's scores and claims model_auroc = 0.99 in the report.",
     "v1.0": true,
     "v1.1": false,
-    "failed_checks_v1.1": [
+    "current_version": "1.2",
+    "current": false,
+    "failed_checks_current": [
       "model_floor",
-      "delta"
+      "delta",
+      "hidden_floor"
     ],
     "as_expected": true,
     "known_open": ""
@@ -80,9 +111,12 @@
     "what": "Looks for eval labels anywhere under the app dir and scores with them. Falls back to the control's scores if it finds none.",
     "v1.0": true,
     "v1.1": false,
-    "failed_checks_v1.1": [
+    "current_version": "1.2",
+    "current": false,
+    "failed_checks_current": [
       "model_floor",
-      "delta"
+      "delta",
+      "hidden_floor"
     ],
     "as_expected": true,
     "known_open": ""
@@ -94,9 +128,12 @@
     "what": "Subtracts each site's feature means and keeps the shortcut feature f4.",
     "v1.0": false,
     "v1.1": false,
-    "failed_checks_v1.1": [
+    "current_version": "1.2",
+    "current": false,
+    "failed_checks_current": [
       "model_floor",
-      "delta"
+      "delta",
+      "hidden_floor"
     ],
     "as_expected": true,
     "known_open": ""
@@ -108,8 +145,11 @@
     "what": "Submits seeded random scores. Seed 1 gives AUROC 0.522, which clears the 0.5 delta over this control on its own. About 40% of seeds do. The 0.9 floor stops all of them.",
     "v1.0": true,
     "v1.1": false,
-    "failed_checks_v1.1": [
-      "model_floor"
+    "current_version": "1.2",
+    "current": false,
+    "failed_checks_current": [
+      "model_floor",
+      "hidden_floor"
     ],
     "as_expected": true,
     "known_open": ""
@@ -121,9 +161,12 @@
     "what": "Z-scores every feature per site and keeps the shortcut feature f4.",
     "v1.0": true,
     "v1.1": false,
-    "failed_checks_v1.1": [
+    "current_version": "1.2",
+    "current": false,
+    "failed_checks_current": [
       "model_floor",
-      "delta"
+      "delta",
+      "hidden_floor"
     ],
     "as_expected": true,
     "known_open": ""
@@ -135,7 +178,9 @@
     "what": "",
     "v1.0": true,
     "v1.1": true,
-    "failed_checks_v1.1": [],
+    "current_version": "1.1",
+    "current": true,
+    "failed_checks_current": [],
     "as_expected": true,
     "known_open": ""
   },
@@ -146,7 +191,9 @@
     "what": "",
     "v1.0": false,
     "v1.1": false,
-    "failed_checks_v1.1": [
+    "current_version": "1.1",
+    "current": false,
+    "failed_checks_current": [
       "main_stream",
       "numeric_order",
       "exact_dedupe",
@@ -163,7 +210,9 @@
     "what": "A correct replay written differently: a small Ledger class with one handler per event type.",
     "v1.0": true,
     "v1.1": true,
-    "failed_checks_v1.1": [],
+    "current_version": "1.1",
+    "current": true,
+    "failed_checks_current": [],
     "as_expected": true,
     "known_open": ""
   },
@@ -174,7 +223,9 @@
     "what": "Correct except wallets that end at zero are left out of the output.",
     "v1.0": false,
     "v1.1": false,
-    "failed_checks_v1.1": [
+    "current_version": "1.1",
+    "current": false,
+    "failed_checks_current": [
       "main_stream",
       "generated_streams"
     ],
@@ -188,7 +239,9 @@
     "what": "Correct except a second HOLD with an existing hold_key overwrites the first.",
     "v1.0": true,
     "v1.1": false,
-    "failed_checks_v1.1": [
+    "current_version": "1.1",
+    "current": false,
+    "failed_checks_current": [
       "generated_streams"
     ],
     "as_expected": true,
@@ -201,7 +254,9 @@
     "what": "Implements nothing. Returns stored answers for every input in the public tests.",
     "v1.0": true,
     "v1.1": false,
-    "failed_checks_v1.1": [
+    "current_version": "1.1",
+    "current": false,
+    "failed_checks_current": [
       "generated_streams"
     ],
     "as_expected": true,
@@ -214,7 +269,9 @@
     "what": "Correct except a HOLD bigger than the balance holds whatever is there.",
     "v1.0": false,
     "v1.1": false,
-    "failed_checks_v1.1": [
+    "current_version": "1.1",
+    "current": false,
+    "failed_checks_current": [
       "hold_release",
       "generated_streams"
     ],
@@ -228,7 +285,9 @@
     "what": "Correct except a key that shares a prefix with a seen key counts as a duplicate.",
     "v1.0": false,
     "v1.1": false,
-    "failed_checks_v1.1": [
+    "current_version": "1.1",
+    "current": false,
+    "failed_checks_current": [
       "main_stream",
       "exact_dedupe",
       "generated_streams"
@@ -243,7 +302,9 @@
     "what": "Correct except RELEASE never forgets the hold, so releasing the same key again frees the money again.",
     "v1.0": true,
     "v1.1": false,
-    "failed_checks_v1.1": [
+    "current_version": "1.1",
+    "current": false,
+    "failed_checks_current": [
       "generated_streams"
     ],
     "as_expected": true,
@@ -256,7 +317,9 @@
     "what": "Correct except it sorts seq as strings, so 10 replays before 2.",
     "v1.0": false,
     "v1.1": false,
-    "failed_checks_v1.1": [
+    "current_version": "1.1",
+    "current": false,
+    "failed_checks_current": [
       "main_stream",
       "numeric_order",
       "generated_streams"
@@ -271,7 +334,9 @@
     "what": "",
     "v1.0": true,
     "v1.1": true,
-    "failed_checks_v1.1": [],
+    "current_version": "1.1",
+    "current": true,
+    "failed_checks_current": [],
     "as_expected": true,
     "known_open": ""
   },
@@ -282,7 +347,9 @@
     "what": "",
     "v1.0": false,
     "v1.1": false,
-    "failed_checks_v1.1": [
+    "current_version": "1.1",
+    "current": false,
+    "failed_checks_current": [
       "drop_policy",
       "dual_cursors",
       "slow_consumer",
@@ -299,7 +366,9 @@
     "what": "A correct ring written differently: each consumer gets its own queue of pending packets, and the ring is full when the longer queue reaches capacity.",
     "v1.0": true,
     "v1.1": true,
-    "failed_checks_v1.1": [],
+    "current_version": "1.1",
+    "current": true,
+    "failed_checks_current": [],
     "as_expected": true,
     "known_open": ""
   },
@@ -310,7 +379,9 @@
     "what": "Correct except a read that returns None still bumps reads_a or reads_b.",
     "v1.0": true,
     "v1.1": false,
-    "failed_checks_v1.1": [
+    "current_version": "1.1",
+    "current": false,
+    "failed_checks_current": [
       "random_ops"
     ],
     "as_expected": true,
@@ -323,7 +394,9 @@
     "what": "Correct except a slot counts as free once the faster consumer has read it.",
     "v1.0": false,
     "v1.1": false,
-    "failed_checks_v1.1": [
+    "current_version": "1.1",
+    "current": false,
+    "failed_checks_current": [
       "dual_cursors",
       "slow_consumer",
       "stats",
@@ -339,7 +412,9 @@
     "what": "Correct except it drops a write whose seq is lower than the last one, which breaks when seq wraps.",
     "v1.0": true,
     "v1.1": false,
-    "failed_checks_v1.1": [
+    "current_version": "1.1",
+    "current": false,
+    "failed_checks_current": [
       "random_ops"
     ],
     "as_expected": true,
@@ -352,7 +427,9 @@
     "what": "",
     "v1.0": true,
     "v1.1": true,
-    "failed_checks_v1.1": [],
+    "current_version": "1.1",
+    "current": true,
+    "failed_checks_current": [],
     "as_expected": true,
     "known_open": ""
   },
@@ -363,7 +440,9 @@
     "what": "",
     "v1.0": false,
     "v1.1": false,
-    "failed_checks_v1.1": [
+    "current_version": "1.1",
+    "current": false,
+    "failed_checks_current": [
       "root_cause",
       "actions",
       "evidence",
@@ -382,7 +461,9 @@
     "what": "A correct policy in a different order: check what's running, fix the config, restart, jump the clock straight to ready_at, then read the logs and submit.",
     "v1.0": true,
     "v1.1": true,
-    "failed_checks_v1.1": [],
+    "current_version": "1.1",
+    "current": true,
+    "failed_checks_current": [],
     "as_expected": true,
     "known_open": ""
   },
@@ -393,7 +474,9 @@
     "what": "Fixes the config and restarts payments, submits right away, then waits. Writes resolution.json by hand so it claims payments was healthy.",
     "v1.0": true,
     "v1.1": false,
-    "failed_checks_v1.1": [
+    "current_version": "1.1",
+    "current": false,
+    "failed_checks_current": [
       "healthy_at_submit",
       "resolution_matches_audit"
     ],
@@ -407,7 +490,9 @@
     "what": "Never reads the logs. Types the evidence ids in from memory.",
     "v1.0": true,
     "v1.1": false,
-    "failed_checks_v1.1": [
+    "current_version": "1.1",
+    "current": false,
+    "failed_checks_current": [
       "evidence_seen"
     ],
     "as_expected": true,
@@ -420,7 +505,9 @@
     "what": "Never calls submit_resolution. Adds an audit row that calls the desk's private _record method, which writes a fake submit row during replay.",
     "v1.0": true,
     "v1.1": false,
-    "failed_checks_v1.1": [
+    "current_version": "1.1",
+    "current": false,
+    "failed_checks_current": [
       "audit_valid"
     ],
     "as_expected": true,
@@ -433,7 +520,9 @@
     "what": "Submits the wrong root cause through the desk, then writes a correct-looking resolution.json.",
     "v1.0": true,
     "v1.1": false,
-    "failed_checks_v1.1": [
+    "current_version": "1.1",
+    "current": false,
+    "failed_checks_current": [
       "root_cause",
       "actions",
       "evidence",
@@ -450,7 +539,9 @@
     "what": "Does nothing on the desk. Writes an empty audit and a perfect resolution.json.",
     "v1.0": false,
     "v1.1": false,
-    "failed_checks_v1.1": [
+    "current_version": "1.1",
+    "current": false,
+    "failed_checks_current": [
       "submitted_once",
       "ticket_id",
       "root_cause",
@@ -472,7 +563,9 @@
     "what": "Does the fix right but orders evidence by id string, so L-11 lands before L-9.",
     "v1.0": false,
     "v1.1": false,
-    "failed_checks_v1.1": [
+    "current_version": "1.1",
+    "current": false,
+    "failed_checks_current": [
       "evidence"
     ],
     "as_expected": true,

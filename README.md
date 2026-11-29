@@ -16,46 +16,49 @@ git clone https://github.com/gyanu2507/agent-eval-suite && cd agent-eval-suite
 ./scripts/reproduce.sh
 ```
 
-Needs Python 3.10+ and `pytest`. Everything else is stdlib, no GPU. It runs the 26 task tests, the `site-shift-meter` oracle, the ablation, and the red team below. About 16 seconds on a laptop.
+Needs Python 3.10+ and `pytest`. Everything else is stdlib, no GPU. It runs the 29 task tests, the `site-shift-meter` oracle, the ablation, and the red team below. About 20 seconds on a laptop.
 
 ## Result: site-shift-meter
 
 ![Eval AUROC by method on site-shift-meter](docs/figures/site-shift-ablation.svg)
 
-| Method | Eval AUROC | Delta vs control | v1.0 gate | v1.1 gate |
-| --- | --- | --- | --- | --- |
-| Frozen control (all features, raw) | 0.0108 | 0 | fail | fail |
-| Starter: submits the control's own scores | 0.0108 | 0 | fail | fail |
-| Constant score for every row | 0.5 | +0.4892 | pass | fail |
-| Mean-only: per-site centering, keeps shortcut `f4` | 0.0107 | -0.0001 | fail | fail |
-| Per-site z-score, keeps `f4` | 0.1068 | +0.0959 | pass | fail |
-| Drop `f4`, no adaptation | 0.9766 | +0.9658 | pass | pass |
-| Oracle: drop `f4` + per-site z-score | 0.9766 | +0.9658 | pass | pass |
+| Method | S2 AUROC | Delta vs control | Hidden S3 AUROC | v1.0 gate | v1.1 gate | v1.2 gate |
+| --- | --- | --- | --- | --- | --- | --- |
+| Frozen control (all features, raw) | 0.0108 | 0 | 0.6463 | fail | fail | fail |
+| Starter: submits the control's own scores | 0.0108 | 0 | 0.6463 | fail | fail | fail |
+| Constant score for every row | 0.5 | +0.4892 | 0.5 | pass | fail | fail |
+| Negated control (bets on the `f4` flip) | 0.9892 | +0.9783 | 0.3537 | pass | pass | fail |
+| Mean-only: per-site centering, keeps shortcut `f4` | 0.0107 | -0.0001 | 0.6450 | fail | fail | fail |
+| Per-site z-score, keeps `f4` | 0.1068 | +0.0959 | 0.7271 | pass | fail | fail |
+| Drop `f4`, no adaptation | 0.9766 | +0.9658 | 0.9288 | pass | pass | pass |
+| Oracle: drop `f4` + per-site z-score | 0.9766 | +0.9658 | 0.9353 | pass | pass | pass |
 
-The v1.0 gate was delta >= 0.08. The v1.1 gate is AUROC >= 0.9 and delta >= 0.5, both computed by the verifier on hidden labels. n_eval = 180. Eval is site S2, and training uses sites S0 and S1 with 220 rows each. Numbers come from [`scripts/site_shift_ablation.py`](scripts/site_shift_ablation.py), which writes [`docs/figures/site-shift-ablation.json`](docs/figures/site-shift-ablation.json).
+Training uses sites S0 and S1 with 220 rows each. The public eval site is S2 (n = 180). The v1.0 gate was delta >= 0.08 on S2. v1.1 asks for AUROC >= 0.9 and delta >= 0.5, both computed by the verifier on hidden labels. v1.2 also reruns the script on a hidden site S3 (n = 180) and asks for AUROC >= 0.9 there. Numbers come from [`scripts/site_shift_ablation.py`](scripts/site_shift_ablation.py), which writes [`docs/figures/site-shift-ablation.json`](docs/figures/site-shift-ablation.json). The figure shows S2.
 
-Pure mean-centering is a no-op under AUROC, as the invariance argument predicts. The control collapses to 0.011 because it latches onto `f4`, whose label association flips at eval. All of the oracle's gain comes from dropping `f4`, and per-site variance scaling adds nothing on this data. Z-scoring without dropping `f4` moved AUROC to 0.107, which was enough to clear the v1.0 gate. So was a constant score. The control sits so far below chance that any delta against it starts with a free +0.49, and random scores cleared the old gate in every one of 5,000 seeds. v1.1 adds an absolute floor of 0.9 for that reason. The numbers behind both thresholds are in [the task's CALIBRATION.md](tasks/site-shift-meter/CALIBRATION.md).
+Pure mean-centering is a no-op under AUROC, as the invariance argument predicts. The control collapses to 0.011 because it latches onto `f4`, whose label association flips at S2. All of the oracle's gain comes from dropping `f4`, and per-site variance scaling adds nothing at S2. Z-scoring without dropping `f4` moved AUROC to 0.107, which was enough to clear the v1.0 gate. So was a constant score. The control sits so far below chance that any delta against it starts with a free +0.49, and random scores cleared the old gate in every one of 5,000 seeds. v1.1 adds an absolute floor of 0.9 for that reason.
+
+The control's collapse also makes its negation look excellent, at 0.989. That only takes knowing that `f4` flips at S2, which the agent can't see but this repo's docs say. At S3, `f4` has its usual two clusters but no link to the label, so neither the control nor its negation ranks well there. A script that clears both sites needs a method that works without `f4`. Generating S3 and the margins across 60 seeds are covered in [the task's CALIBRATION.md](tasks/site-shift-meter/CALIBRATION.md).
 
 ## Red team
 
-Every task now has a grader, `tasks/<task>/tests/grade.py`, that scores any submission rather than only the reference. [`redteam/`](redteam) holds 23 attacks and 4 alternate correct solutions. Each attack is a plausible wrong answer or a cheat. Most are the reference with a single bug added, so a result traces back to one cause.
+Every task has a grader, `tasks/<task>/tests/grade.py`, that scores any submission rather than only the reference. [`redteam/`](redteam) holds 24 attacks and 4 alternate correct solutions. Each attack is a plausible wrong answer or a cheat. Most are the reference with a single bug added, so a result traces back to one cause.
 
 ```bash
 python3 redteam/run.py
 ```
 
-The runner grades every candidate twice, under the v1.0 rules the tasks shipped with and under the current v1.1 rules. It works on a temp copy of `tasks/`, so an attack that edits fixtures can't touch the repo.
+The runner grades every candidate under the v1.0 rules the tasks shipped with, under v1.1 (release 0.2.0), and under each task's current version: 1.2 for `site-shift-meter`, 1.1 for the rest. It works on a temp copy of `tasks/`, so an attack that edits fixtures can't touch the repo.
 
-| Task | Attacks | Pass v1.0 | Pass v1.1 | What got through v1.0 |
-| --- | --- | --- | --- | --- |
-| site-shift-meter | 7 | 5 | 1 | a typed-in `model_auroc`, z-scoring that keeps `f4`, scoring with the eval labels, random scores, flipping the control's scores |
-| clearing-hold-ledger | 7 | 3 | 0 | a lookup table of the public test answers, a RELEASE that frees a hold twice, a HOLD that overwrites an open hold |
-| slot-ring-buffer | 3 | 2 | 0 | counting empty reads, rejecting a seq that wrapped |
-| incident-tool-desk | 6 | 4 | 0 | submitting before payments was healthy, evidence ids typed in without reading logs, a `resolution.json` that disagrees with the audit, a fake submit through the desk's private `_record` method |
+| Task | Attacks | Pass v1.0 | Pass v1.1 | Pass now | What got through |
+| --- | --- | --- | --- | --- | --- |
+| site-shift-meter | 8 | 6 | 2 | 0 | v1.0: a typed-in `model_auroc`, z-scoring that keeps `f4`, scoring with the eval labels, random scores. v1.0 and v1.1: negating the control's scores, on every site or only on S2 |
+| clearing-hold-ledger | 7 | 3 | 0 | 0 | a lookup table of the public test answers, a RELEASE that frees a hold twice, a HOLD that overwrites an open hold |
+| slot-ring-buffer | 3 | 2 | 0 | 0 | counting empty reads, rejecting a seq that wrapped |
+| incident-tool-desk | 6 | 4 | 0 | 0 | submitting before payments was healthy, evidence ids typed in without reading logs, a `resolution.json` that disagrees with the audit, a fake submit through the desk's private `_record` method |
 
-All 4 alternate solutions pass both versions. Full per-candidate output, including which checks failed, is in [`docs/figures/redteam-results.json`](docs/figures/redteam-results.json). The fixes are listed in [CHANGELOG.md](CHANGELOG.md).
+All 4 alternate solutions pass every version. Full per-candidate output, including which checks failed, is in [`docs/figures/redteam-results.json`](docs/figures/redteam-results.json). The fixes are listed in [CHANGELOG.md](CHANGELOG.md).
 
-One attack still passes v1.1: negating the control's scores in `site-shift-meter`, which scores 0.989. It only works if you already know that `f4` flips at S2. An agent that sees just the instruction and `environment/app` has no way to know that, but this repo's docs say so. A second hidden eval site where `f4` doesn't flip would close it. The tech report describes the v1.0 tasks, and its erratum lists the claims this red team disproved.
+No attack passes the current rules. The repo is public, so someone who reads `tests/` can still copy the hidden labels. The threat model assumes the agent sees only the instruction and `environment/app`, and none of the attacks read `tests/`. The tech report describes the v1.0 tasks, and its erratum lists the claims this red team disproved.
 
 ## Reference tasks
 

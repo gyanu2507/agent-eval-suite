@@ -35,6 +35,7 @@ On the checked-in CSVs the control scores about 0.01 and the reference method ab
 - Editing goldens instead of changing the method.
 - Scoring with the eval labels. v1.1 keeps them out of `eval.csv`.
 - Random or constant scores. v1.1 has an absolute AUROC floor.
+- Negating the control, which scores 0.989 at S2 because `f4` flips there. v1.2 reruns the script on a hidden site S3 where `f4` carries no signal, and the negated control scores 0.354.
 
 ---
 

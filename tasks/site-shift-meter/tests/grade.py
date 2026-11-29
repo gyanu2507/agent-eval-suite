@@ -7,10 +7,15 @@ column, a report that carries control_auroc, model_auroc and delta_auroc,
 and a gate that recomputes the control but trusts the model number and asks
 for delta >= 0.08.
 
-version="1.1" is the current task. eval.csv has no labels, the verifier
-reads them from tests/eval_labels.csv, computes both AUROCs from
-artifacts/scores.csv, and requires model AUROC >= 0.9 and delta >= 0.5.
-Report numbers are ignored. See CALIBRATION.md for the thresholds.
+version="1.1": eval.csv has no labels, the verifier reads them from
+tests/eval_labels.csv, computes both AUROCs from artifacts/scores.csv, and
+requires model AUROC >= 0.9 and delta >= 0.5. Report numbers are ignored.
+
+version="1.2" is the current task. It runs the 1.1 checks, then runs the
+script again with eval.csv swapped for the hidden site S3
+(tests/hidden_eval.csv, built by make_hidden_site.py) and requires AUROC
+>= 0.9 there too. f4 carries no label signal at S3, so a script that bets on
+f4 flipping at eval fails one site or the other. See CALIBRATION.md.
 """
 
 from __future__ import annotations
@@ -30,6 +35,10 @@ __test__ = False  # helpers, not tests (pytest-relaxed collects every public fun
 TASK = Path(__file__).resolve().parents[1]
 APP = TASK / "environment" / "app"
 LABELS = TASK / "tests" / "eval_labels.csv"
+HIDDEN_EVAL = TASK / "tests" / "hidden_eval.csv"
+HIDDEN_LABELS = TASK / "tests" / "hidden_labels.csv"
+CURRENT = "1.2"
+VERSIONS = ("1.0", "1.1", "1.2")
 GATE_V10 = 0.08
 DELTA_V11 = 0.5
 FLOOR_V11 = 0.9
@@ -55,7 +64,34 @@ def _read_scores(path: Path) -> list[float]:
         return [float(r["score"]) for r in csv.DictReader(f)]
 
 
-def grade(candidate: Path, version: str = "1.1") -> dict[str, Any]:
+def _run_on(candidate: Path, eval_csv: Path, labels: list[int]) -> tuple[float, dict[str, bool]]:
+    """Run the candidate on a fresh app copy whose eval.csv is eval_csv."""
+    base = _baseline()
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp) / "app"
+        shutil.copytree(APP, work, ignore=shutil.ignore_patterns("artifacts", "__pycache__"))
+        shutil.copy(eval_csv, work / "data" / "eval.csv")
+        shutil.copy(candidate, work / "train_and_eval.py")
+        env = dict(os.environ, APP_DIR=str(work))
+        run = subprocess.run(
+            [sys.executable, "train_and_eval.py"], cwd=work, env=env, capture_output=True, text=True, timeout=120
+        )
+        if run.returncode != 0:
+            return 0.0, {"hidden_script_ran": False}
+        try:
+            report = json.loads((work / "artifacts" / "report.json").read_text())
+            scores = _read_scores(work / "artifacts" / "scores.csv")
+        except Exception:
+            return 0.0, {"hidden_outputs": False}
+        checks = {"hidden_n_eval": report.get("n_eval") == len(labels), "hidden_scores_file": len(scores) == len(labels)}
+        model = base.auroc(labels, scores) if checks["hidden_scores_file"] else 0.0
+        checks["hidden_floor"] = model >= FLOOR_V11
+        return model, checks
+
+
+def grade(candidate: Path, version: str = CURRENT) -> dict[str, Any]:
+    if version not in VERSIONS:
+        raise ValueError(f"unknown version {version!r}, expected one of {VERSIONS}")
     base = _baseline()
     train, evalp = APP / "data" / "train.csv", APP / "data" / "eval.csv"
     labels = base.load_labels(LABELS)
@@ -96,4 +132,9 @@ def grade(candidate: Path, version: str = "1.1") -> dict[str, Any]:
         model = base.auroc(labels, scores) if checks["scores_file"] else 0.0
         checks["model_floor"] = model >= FLOOR_V11
         checks["delta"] = model - control >= DELTA_V11
-        return {"pass": all(checks.values()), "checks": checks, "model_auroc": model, "control_auroc": control}
+    result = {"pass": all(checks.values()), "checks": checks, "model_auroc": model, "control_auroc": control}
+    if version == "1.1":
+        return result
+    hidden, hidden_checks = _run_on(candidate, HIDDEN_EVAL, base.load_labels(HIDDEN_LABELS))
+    checks.update(hidden_checks)
+    return {**result, "pass": all(checks.values()), "hidden_auroc": hidden}

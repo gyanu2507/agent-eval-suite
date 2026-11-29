@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+Closes the last open red-team hole. site-shift-meter moves to task version 1.2. The other tasks stay at 1.1.
+
+site-shift-meter
+- New hidden eval site S3 (`tests/hidden_eval.csv`, `tests/hidden_labels.csv`), generated with a fixed seed by `tests/make_hidden_site.py`. `f1` to `f3` follow S2's class-conditional distribution at a new site mean. `f4` keeps its two clusters but carries no label signal.
+- The grader's 1.2 rules run the 1.1 checks, then rerun the script with `eval.csv` swapped for S3 and require AUROC >= 0.9 there. The instruction now says the script is rerun on an unseen site.
+- Negating the control's scores (0.989 at S2) scores 0.354 at S3 and fails. So does a new attack, `flip_on_s2_only`, which negates only on the public S2 file and submits the plain control elsewhere (0.646 at S3). Both shortcut-free methods score about 0.935 at S3 and cleared 0.9 on all 60 seeds tried.
+- `scripts/site_shift_ablation.py` reports S3 AUROC for every method and adds the negated control as a row.
+
+Red team
+- 24 attacks: 15 pass 1.0, 2 pass 1.1, none pass the current rules.
+- `run.py` grades each candidate under 1.0, 1.1 and the task's current version from `task.toml`. `redteam-results.json` replaces `failed_checks_v1.1` with `current_version`, `current` and `failed_checks_current`.
+
 ## 0.2.1 (2026-11-29)
 
 An erratum for the tech report and a wording pass. No task rules or results change.

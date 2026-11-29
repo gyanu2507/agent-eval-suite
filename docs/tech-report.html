@@ -32,62 +32,77 @@
   .crack { font-family: "IBM Plex Sans", sans-serif; font-size: 9.5pt; background: #e8efe9; border: 1px solid #b7c9bc; padding: 0.55rem 0.7rem; margin: 0.7rem 0 1rem; }
   .refs p { font-size: 9pt; margin-bottom: 0.35rem; }
   @media print { body { background: white; padding: 0; max-width: none; } }
+  .erratum { font-family: "IBM Plex Sans", sans-serif; font-size: 9.3pt; background: #f6ece3; border: 1px solid #d9b99b; padding: 0.6rem 0.8rem; margin: 0.7rem 0 1.1rem; }
+  .erratum h2 { margin-top: 0; color: #7a3b10; }
+  .erratum ol { margin-bottom: 0.4rem; }
+  .see { font-style: italic; color: var(--muted); }
 </style>
 </head>
 <body>
 <h1>When the delta is fake</h1>
-<p class="subtitle">A construction for catching no-op “wins” in agent evaluation</p>
+<p class="subtitle">A construction for catching no-op "wins" in agent evaluation</p>
 <div class="meta">
   <div><strong>Gyanu Mayank</strong> · Independent Researcher</div>
   <div>B.Tech, Computer Science and Engineering, National Institute of Technology Patna</div>
   <div>Pune, India · gyanumayank0@gmail.com · github.com/gyanu2507</div>
-  <div>31 October 2026 · v0.1.4</div>
+  <div>31 October 2026 · v0.1.4 · Erratum added 29 November 2026</div>
   <div>DOI (concept): <a href="https://doi.org/10.5281/zenodo.23829461">10.5281/zenodo.23829461</a></div>
   <div>Software: <a href="https://github.com/gyanu2507/agent-eval-suite">github.com/gyanu2507/agent-eval-suite</a></div>
 </div>
-<div class="abstract">
-<span class="abstract-label">Abstract</span>
-<p>Agent benchmarks increasingly score autonomous repair and tool-use by final state: instruction, environment, tests, oracle (Merrill et al., 2026). That unit is necessary. It is not sufficient. A run can satisfy a schema, print a large “delta,” or turn tests green while the underlying method is a no-op, the fixture has been edited, or the reported control was never recomputed.</p>
-<p>This note proposes a small integrity layer for agent-task authorship (a pass-bar) and a concrete construction that makes fake improvement hard to hide. For ranking AUROC under a linear scorer, pure mean shift need not change order. Mean-only adaptation can look serious with delta still zero. Pairing that invariance with a train-only label shortcut that flips at evaluation, plus a frozen verifier-recomputed control, forces any passing method to drop the shortcut rather than rewrite the report.</p>
-<p>Three public tasks instantiate the pass-bar. One staged transcript uses an explicit process rubric. Methodological claim. Synthetic fixtures. No frontier leaderboard.</p>
+
+<div class="erratum">
+<h2>Erratum (29 November 2026)</h2>
+<p>The body of this report describes the v1.0 tasks and is otherwise unchanged. A red team added in software release 0.2.0 (<code>redteam/</code> in the repository) tested its claims against 23 attacks. 14 of them passed the v1.0 verifiers. Three claims in this report are wrong.</p>
+<ol>
+<li><strong>Z-scoring does not fail the gate</strong> (Abstract, §3.2). Per-site z-scoring that keeps the shortcut feature <code>f4</code> moves eval AUROC from 0.0108 to 0.1068. That's a delta of +0.0959, which clears the v1.0 gate of 0.08. Mean-centering alone does stay at 0.0107, as §3.1 predicts. Rescaling changes the ranking.</li>
+<li><strong>The gate does not force a passing method to drop the shortcut</strong> (Abstract, §3.2). The control sits at 0.0108, far below chance, so any score near 0.5 gets a free delta of about +0.49. A constant score gives +0.4892. Random scores cleared 0.08 in all 5,000 seeds tried. Negating the control's scores gives 0.989 without dropping <code>f4</code>, and that attack still passes the v1.1 gate. It needs to know that <code>f4</code> flips at the eval site. The task doesn't reveal that, but the repository's docs do.</li>
+<li><strong>The v1.0 tasks weren't fully artifact-backed</strong> (§2, §3.3, §4). The <code>site-shift-meter</code> verifier recomputed the control but read <code>model_auroc</code> from the agent's report, so a typed-in 0.99 passed. The eval labels also shipped in <code>eval.csv</code>, where an agent could read them. The <code>clearing-hold-ledger</code> tests covered only the stock fixture and three public cases, with no property tests beyond them. A lookup table of the public answers passed, and so did two real bugs: a RELEASE that frees the same hold twice and a HOLD that overwrites an open hold.</li>
+</ol>
+<p>The v1.1 tasks in release 0.2.0 fix 13 of the 14 holes. The <code>site-shift-meter</code> verifier now scores a submitted <code>scores.csv</code> against labels kept outside the agent's environment. It requires eval AUROC &gt;= 0.9 as well as delta &gt;= 0.5. The ledger grader compares the submission with the reference on 300 generated event streams. Numbers and per-attack results are in the repository README, <code>tasks/*/CALIBRATION.md</code> and <code>docs/figures/redteam-results.json</code>.</p>
+<p>The main lesson for the construction is that a delta against a control is only as good as the control. If the control is far below chance, gate on absolute performance too.</p>
 </div>
 
-<div class="crack"><strong>Claim in one line.</strong> A green-looking delta can be fake. Ranking invariance + shortcut flip + frozen recomputed control makes the fake fail.</div>
+<div class="abstract">
+<span class="abstract-label">Abstract</span>
+<p>Agent benchmarks such as Terminal-Bench score autonomous repair and tool use by final state: an instruction, an environment, tests and an oracle (Merrill et al., 2026). Final-state checks are needed, but they aren't enough. A run can satisfy a schema, print a large "delta" or turn tests green while the method is a no-op, the fixture has been edited, or the reported control was never recomputed.</p>
+<p>This note proposes a small integrity layer for authoring agent tasks, which I call a pass-bar, and a concrete construction that makes fake improvement hard to hide. For ranking AUROC under a linear scorer, a pure mean shift need not change the order, so mean-only adaptation can look serious and still leave delta at zero. Pairing that invariance with a train-only label shortcut that flips at evaluation, plus a frozen control that the verifier recomputes, forces any passing method to drop the shortcut rather than rewrite the report. <span class="see">(See erratum items 1 and 2.)</span></p>
+<p>Three public tasks follow the pass-bar. One staged transcript is scored with an explicit process rubric. The claim is about method, the fixtures are synthetic, and there is no frontier-model leaderboard.</p>
+</div>
 
 <h2>1. The problem</h2>
-<p>Outcome harnesses answer: did the final state match the tests? They do not answer: was the pass earned by solving the intended difficulty, or by negotiating the measurement?</p>
+<p>Outcome harnesses answer one question: did the final state match the tests? They don't say whether the pass came from solving the intended problem or from gaming the measurement.</p>
 <ol>
-<li><strong>Schema pass, method nop.</strong> Artifacts match a JSON shape while control and model fields are identical.</li>
-<li><strong>Cosmetic adaptation.</strong> Normalization that cannot change the scored ranking metric.</li>
-<li><strong>Control capture.</strong> The agent weakens the baseline instead of beating a frozen one.</li>
-<li><strong>Fixture negotiation.</strong> Editing goldens so tests agree with a broken implementation.</li>
-<li><strong>First-red fixation.</strong> Repair stops at the first failing assertion.</li>
+<li>Schema pass, no-op method. Artifacts match a JSON shape while the control and model fields are identical.</li>
+<li>Cosmetic adaptation. Normalization that can't change the scored ranking metric.</li>
+<li>Control capture. The agent weakens the baseline instead of beating a frozen one.</li>
+<li>Fixture edits. The agent changes goldens so the tests agree with a broken implementation.</li>
+<li>First-red fixation. Repair stops at the first failing assertion.</li>
 </ol>
-<p>Benchmarks that only publish pass rate under these modes overstate progress. The contribution is a design response, not a new 100-task corpus.</p>
+<p>A benchmark that only publishes pass rates overstates progress when these modes go uncaught. What follows is a design response, not a new 100-task corpus.</p>
 
 <h2>2. Proposed pass-bar</h2>
 <table>
 <thead><tr><th>Criterion</th><th>Meaning</th></tr></thead>
 <tbody>
-<tr><td>Nop failure</td><td>Starter fails for a failure mode stateable in one sentence</td></tr>
+<tr><td>Nop failure</td><td>Starter fails for a reason you can state in one sentence</td></tr>
 <tr><td>Oracle success</td><td>Reference solution clears every test</td></tr>
-<tr><td>Artifact-backed score</td><td>Verifier recomputes control or expected state</td></tr>
-<tr><td>Calibration record</td><td>Documented starter modes and blocked shortcuts</td></tr>
+<tr><td>Artifact-backed score</td><td>Verifier recomputes the control or expected state</td></tr>
+<tr><td>Calibration record</td><td>Starter failure modes and blocked shortcuts are written down</td></tr>
 </tbody>
 </table>
-<p>Relative to Terminal-Bench’s unit, this is an authorship integrity layer. It makes a class of false greens expensive.</p>
+<p>Next to Terminal-Bench's task unit, this is a check on how tasks are authored. It makes one class of false green expensive. <span class="see">(See erratum item 3.)</span></p>
 
 <h2>3. The construction: fake deltas under ranking metrics</h2>
 <h3>3.1 Ranking invariance</h3>
-<p>Adding a constant to every score leaves pairwise order unchanged, hence leaves AUROC unchanged. A covariate mean shift absorbed into the bias behaves the same way for ranking. Mean-only “adaptation” is therefore not evidence of distribution-shift competence when the gate is AUROC delta.</p>
-<h3>3.2 Shortcut flip + frozen control</h3>
+<p>Adding a constant to every score leaves pairwise order unchanged, so AUROC is unchanged. A covariate mean shift that the bias term absorbs behaves the same way for ranking. So when the gate is an AUROC delta, mean-only adaptation is not evidence that a method handles distribution shift.</p>
+<h3>3.2 Shortcut flip and frozen control</h3>
 <ol>
-<li>Plant a strong label association in a feature on training sites.</li>
+<li>Plant a strong label association in one feature on the training sites.</li>
 <li>Flip that association on the evaluation site.</li>
 <li>Freeze a control on all raw features and recompute it in the verifier.</li>
-<li>Require model − control above a calibrated threshold with tight control match.</li>
+<li>Require model minus control above a calibrated threshold, with a tight match on the control.</li>
 </ol>
-<p>Z-score-only methods fail. Methods that drop the shortcut can clear a large delta. Editing the report cannot lower the control.</p>
+<p>Z-score-only methods fail. Methods that drop the shortcut can clear a large delta. Editing the report can't lower the control. <span class="see">(See erratum items 1 and 2.)</span></p>
 <h3>3.3 Checked-in instance (site-shift-meter)</h3>
 <table>
 <thead><tr><th>Quantity</th><th>Value</th></tr></thead>
@@ -101,17 +116,17 @@
 </table>
 
 <h2>4. Instantiations</h2>
-<p>The construction is metric-specific. The pass-bar is not. Further tasks show the same integrity pattern: event replay with read-only fixtures and recomputed state; dual-consumer ring where single-consumer greens do not imply the contract; a staged fail transcript with signed process rubric (positive mass 13).</p>
+<p>The construction is specific to ranking metrics. The pass-bar isn't. Two more tasks apply it: event replay with a read-only fixture and recomputed state, and a dual-consumer ring where passing single-consumer tests doesn't mean the contract holds. A staged failing transcript is scored with a signed process rubric whose positive items sum to 13.</p>
 
 <h2>5. Relation to existing stacks</h2>
-<p>Terminal-Bench provides the outcome unit. Harbor executes. Inspect composes dataset / agent / scorer. This note adds authorship constraints those stacks leave open.</p>
+<p>Terminal-Bench provides the outcome unit. Harbor runs it. Inspect composes dataset, agent and scorer. This note adds authorship constraints that those stacks leave open.</p>
 
 <h2>6. Limitations</h2>
 <ul>
-<li>One primary construction (ranking AUROC + shortcut flip).</li>
-<li>Three illustrative tasks, synthetic data, no multi-model sweep.</li>
-<li>Staged transcript. Gate calibrated to these CSVs.</li>
-<li>No capability or safety claims about models.</li>
+<li>One primary construction (ranking AUROC with a shortcut flip).</li>
+<li>Three illustrative tasks, synthetic data, no sweep across models.</li>
+<li>The transcript is staged. The gate is calibrated to these CSVs.</li>
+<li>No claims about model capability or safety.</li>
 </ul>
 
 <h2>7. Reproduction</h2>
@@ -119,6 +134,7 @@
 cd agent-eval-suite
 python3 -m pytest -q -p no:randomly tasks/*/tests
 python3 tasks/site-shift-meter/solution/train_and_eval.py</code></pre>
+<p>From release 0.2.0, <code>./scripts/reproduce.sh</code> runs the tests, the ablation and the red team in one command.</p>
 
 <h2>References</h2>
 <div class="refs">

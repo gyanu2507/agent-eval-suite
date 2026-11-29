@@ -1,14 +1,14 @@
 # Clearing Hold Ledger
 
-The service under `environment/app` rebuilds wallet balances by replaying immutable clearing events from `data/events.json` into `clearing_state.json`. The starter is wrong under ordering, idempotency, and hold/release edge cases. Repair the implementation. Do not change files under `data/`.
+The service under `environment/app` rebuilds wallet balances by replaying immutable clearing events from `data/events.json` into `clearing_state.json`. The starter gets ordering, idempotency and hold/release edge cases wrong. Repair the implementation. Do not change files under `data/`.
 
 ## Event types
 
-- `POST` — credit `wallet` by `amount`
-- `DRAW` — debit `wallet` by `amount`
-- `MOVE` — transfer `amount` from `src` to `dst`
-- `HOLD` — freeze `amount` on `wallet` (reduces available balance, tracked separately)
-- `RELEASE` — release a prior `HOLD` identified by `hold_key`
+- `POST`: credit `wallet` by `amount`
+- `DRAW`: debit `wallet` by `amount`
+- `MOVE`: transfer `amount` from `src` to `dst`
+- `HOLD`: freeze `amount` on `wallet`. This reduces the available balance, and the held amount is tracked separately.
+- `RELEASE`: release an earlier `HOLD` identified by `hold_key`
 
 ## Rules
 

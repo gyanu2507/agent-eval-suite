@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Ablation for site-shift-meter: which fixes actually move eval AUROC.
 
-Runs the frozen control plus three candidate methods on the checked-in data,
-writes docs/figures/site-shift-ablation.json and an SVG bar chart next to it.
-Stdlib only. Deterministic.
+Runs the frozen control and six other submissions (the starter, a constant
+score, three ways of handling site shift, and the reference) on the checked-in
+data. Writes docs/figures/site-shift-ablation.json and an SVG bar chart next
+to it. Stdlib only, deterministic.
 """
 
 from __future__ import annotations

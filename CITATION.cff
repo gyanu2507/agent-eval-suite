@@ -24,7 +24,8 @@ abstract: >-
   Proposes a pass-bar for agent-evaluation task authorship and a construction
   that catches fake deltas: ranking AUROC invariance under mean-only shift,
   paired with a train-site shortcut that flips at evaluation and a frozen,
-  verifier-recomputed control. Reference tasks and a scored fail rubric included.
+  verifier-recomputed control. Includes reference tasks, a red team and a scored
+  rubric for a failing run.
 preferred-citation:
   type: report
   title: "When the delta is fake: A construction for catching no-op wins in agent evaluation"

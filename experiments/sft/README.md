@@ -1,22 +1,22 @@
 # SFT mini-study (cloud)
 
-Trajectories from `incident-tool-desk` for a small post-training loop. **Do not train on the 8 GB Mac** with a full torch stack. Use Colab / a cloud GPU.
+Trajectories from `incident-tool-desk` for a small post-training loop. The full torch stack is too much for an 8 GB Mac, so train on Colab, Kaggle or another cloud GPU.
 
 ## Data
 
-Single-ticket export (legacy smokes):
+Single-ticket export (used by the early smoke runs):
 
 ```bash
 python3 experiments/sft/export_trajectories.py
 ```
 
-Multi-scenario export (varied ticket / log-id prefixes):
+Multi-scenario export (varied ticket ids and log-id prefixes):
 
 ```bash
 python3 experiments/sft/build_multi_scenario.py
 ```
 
-Step-level export (assistant = tool call only; user = `OBS …` with real desk results):
+Step-level export (each assistant turn is one tool call, and each user turn is `OBS …` with the real desk result):
 
 ```bash
 python3 experiments/sft/build_step_sft.py
@@ -24,15 +24,15 @@ python3 experiments/sft/build_step_sft.py
 
 Writes `experiments/sft/data/`:
 
-- `oracle.jsonl` — single-ticket positive demos
-- `multi_oracle.jsonl` — 8 train tickets with distinct evidence id prefixes
-- `step_oracle.jsonl` — per-step SFT rows (no invented observations in assistant)
-- `scenario_shift.json` / `scenario_unseen.json` — holdouts (`INC-7777`, `INC-9999`)
-- `starter.jsonl` / `premature.jsonl` — rejected traces for DPO
+- `oracle.jsonl`: single-ticket positive demos
+- `multi_oracle.jsonl`: 8 train tickets with distinct evidence id prefixes
+- `step_oracle.jsonl`: per-step SFT rows, with no invented observations in assistant turns
+- `scenario_shift.json`, `scenario_unseen.json`: held-out tickets (`INC-7777`, `INC-9999`)
+- `starter.jsonl`, `premature.jsonl`: rejected traces for DPO
 
-Decode with interactive tool-loop: `experiments/sft/tool_loop_eval.py` (chat mode for step-SFT).
+To decode against the live desk, use `experiments/sft/tool_loop_eval.py` (chat mode for the step-level adapter).
 
-## Train (Colab / cloud)
+## Train (cloud GPU)
 
 ```bash
 # on a machine with GPU + torch
@@ -43,7 +43,7 @@ python3 experiments/sft/train_sft_lora.py \
   --out experiments/sft/runs/sft-lora
 ```
 
-Optional DPO (oracle vs premature/starter):
+Optional DPO (oracle as chosen, premature or starter as rejected):
 
 ```bash
 python3 experiments/sft/train_dpo_lora.py \
@@ -62,4 +62,4 @@ After a run, fill `experiments/sft/RESULTS.md`:
 | SFT-LoRA | | |
 | DPO-LoRA (optional) | | |
 
-Ablations: train steps, LoRA rank, include/exclude premature as rejected.
+Ablations to try: train steps, LoRA rank, and whether premature traces count as rejected.

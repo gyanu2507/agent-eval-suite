@@ -3,11 +3,11 @@
 
 Two protocols:
 
-1. **generation** — sample a tool transcript, replay on the desk, run the
+1. generation: sample a tool transcript, replay it on the desk, and run the
    programmatic verifier (pass/fail).
-2. **preference** — teacher-forced NLL of oracle vs premature assistant
-   traces given the shared prompt. Lower NLL on oracle means the checkpoint
-   ranks the good trace higher (useful when generation still fails format).
+2. preference: teacher-forced NLL of the oracle vs the premature assistant
+   traces given the shared prompt. Lower NLL on the oracle means the checkpoint
+   ranks the good trace higher. This helps when generation still breaks the format.
 
 Loads one checkpoint at a time for 8 GB machines.
 """

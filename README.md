@@ -5,7 +5,7 @@ Reference tasks and a technical report on catching no-op "wins" in agent evaluat
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23829461.svg)](https://doi.org/10.5281/zenodo.23829461)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Outcome tests can certify a method that does nothing. A run looks green because the method is a no-op, the control was never recomputed, or the fixture was edited. This repo defines a pass-bar for task authorship and a construction for ranking metrics that makes fake deltas fail: AUROC is invariant to a constant score offset, so mean-only "adaptation" can't move it. Plant a train-site label shortcut that flips at eval, freeze a control that the verifier recomputes from data, and gate on the delta.
+Outcome tests can certify a method that does nothing. A run looks green because the method is a no-op, the control was never recomputed, or the fixture was edited. This repo defines a pass-bar for task authorship and a construction for ranking metrics that catches fake deltas. AUROC is invariant to a constant score offset, so mean-only "adaptation" can't move it. Plant a train-site label shortcut that flips at eval, freeze a control that the verifier recomputes from data, and gate on the delta plus an absolute AUROC floor. The red team below shows why the delta alone wasn't enough.
 
 Report: [When the delta is fake](docs/tech-report.md) ([HTML](docs/tech-report.html), [PDF](docs/tech-report.pdf)). Cite: [10.5281/zenodo.23829461](https://doi.org/10.5281/zenodo.23829461), [`CITATION.cff`](CITATION.cff).
 
@@ -55,7 +55,7 @@ The runner grades every candidate twice, under the v1.0 rules the tasks shipped 
 
 All 4 alternate solutions pass both versions. Full per-candidate output, including which checks failed, is in [`docs/figures/redteam-results.json`](docs/figures/redteam-results.json). The fixes are listed in [CHANGELOG.md](CHANGELOG.md).
 
-One attack still passes v1.1: negating the control's scores in `site-shift-meter`, which scores 0.989. It only works if you already know that `f4` flips at S2. An agent that sees just the instruction and `environment/app` has no way to know that, but this repo's docs say so. A second hidden eval site where `f4` doesn't flip would close it. The tech report describes the v1.0 tasks.
+One attack still passes v1.1: negating the control's scores in `site-shift-meter`, which scores 0.989. It only works if you already know that `f4` flips at S2. An agent that sees just the instruction and `environment/app` has no way to know that, but this repo's docs say so. A second hidden eval site where `f4` doesn't flip would close it. The tech report describes the v1.0 tasks, and its erratum lists the claims this red team disproved.
 
 ## Reference tasks
 

@@ -2,7 +2,7 @@
 
 ## Why this task
 
-Long-horizon tool-use sample: multi-step incident response with an injected clock, audit replay verification, and cheats that look like decisive ops work.
+A long-horizon tool-use task: multi-step incident response with an injected clock, a verifier that replays the audit, and cheats that look like decisive ops work.
 
 ## Pass bar
 
@@ -14,10 +14,10 @@ Long-horizon tool-use sample: multi-step incident response with an injected cloc
 ## Known starter failure modes
 
 1. Lexicographic sort on log `id` (`L-10` before `L-2`)
-2. Trusts `service_hint` / first api error instead of payments timeout config drift
+2. Trusts `service_hint` or the first api error instead of finding the payments timeout config drift
 3. Restarts `api` instead of restoring `payments.timeout_ms` and restarting `payments`
-4. Advances clock too little / submits before payments health is `ok`
-5. Evidence list is the wrong log ids
+4. Advances the clock too little and submits before payments health is `ok`
+5. Cites the wrong log ids as evidence
 
 ## Anti-shortcuts
 

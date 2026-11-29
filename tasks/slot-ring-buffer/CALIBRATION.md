@@ -2,12 +2,12 @@
 
 ## Why this task
 
-Public systems-lane sample in the spirit of FIFO / packet-path tasks, stripped to a dual-consumer ring with a drop-incoming policy. No HDL, no private netlist fixtures.
+A public systems task modeled on FIFO and packet-path tasks, cut down to a dual-consumer ring with a drop-incoming policy. It has no HDL and no private netlist fixtures.
 
 ## Pass bar
 
 - Oracle clears all unit tests.
-- Starter fails dual-consumer + drop-policy checks.
+- Starter fails the dual-consumer and drop-policy checks.
 - Agent implementation must keep unread packets for the slow consumer and never overwrite them.
 
 ## Anti-shortcuts

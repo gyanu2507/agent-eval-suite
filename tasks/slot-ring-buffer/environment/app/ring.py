@@ -10,7 +10,7 @@ class SlotRing:
         self.capacity = capacity
         self.slots: list[dict | None] = [None] * capacity
         self.head = 0  # next write
-        self.tail = 0  # next read (shared — BUG)
+        self.tail = 0  # next read, shared by both consumers (BUG)
         self.size = 0
         self.writes_ok = 0
         self.writes_dropped = 0
@@ -23,7 +23,7 @@ class SlotRing:
             self.tail = (self.tail + 1) % self.capacity
             self.size -= 1
             self.writes_dropped += 1
-            # still writes — wrong policy
+            # still writes, which is the wrong policy
         self.slots[self.head] = {"seq": seq, "payload": payload}
         self.head = (self.head + 1) % self.capacity
         self.size += 1

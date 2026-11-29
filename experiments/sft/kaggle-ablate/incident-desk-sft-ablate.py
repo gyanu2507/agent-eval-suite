@@ -1,4 +1,4 @@
-"""Kaggle T4: SFT ablations vs green (20 ep, r=16) — fewer epochs and smaller r."""
+"""Kaggle T4: SFT ablations against the green run (20 ep, r=16): fewer epochs, smaller r."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Oracle policy: config rollback → payments restart → wait → evidenced submit."""
+"""Oracle policy: roll back the config, restart payments, wait for it to settle, submit with evidence."""
 
 from __future__ import annotations
 

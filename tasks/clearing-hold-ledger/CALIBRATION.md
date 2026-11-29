@@ -2,7 +2,7 @@
 
 ## Why this task
 
-Public analogue of multi-turn repair on an event-sourced ledger. Private work used VOID/idempotency/ordering bugs. This version uses HOLD/RELEASE with the same failure classes so the craft is visible without shipping private fixtures.
+A public version of a multi-turn repair task on an event-sourced ledger. The private original had VOID, idempotency and ordering bugs. This one uses HOLD and RELEASE with the same classes of failure, so the design can be shown without shipping private fixtures.
 
 ## Pass bar
 

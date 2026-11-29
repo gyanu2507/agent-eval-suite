@@ -1,10 +1,10 @@
 # Judge vs verifier: `incident-tool-desk`
 
-Long-horizon tool env. The **verifier** replays `audit.jsonl` and checks world state. A naive **rubric judge** that only reads `resolution.json` text can green-light cheats.
+`incident-tool-desk` is a long-horizon tool environment. The verifier replays `audit.jsonl` and checks the desk's state. A naive rubric judge that only reads the text of `resolution.json` passes cheats.
 
 Fixtures: `docs/fixtures/incident-tool-desk/`.
 
-## Rubric judge (text-only, intentionally weak)
+## Rubric judge (text only, weak on purpose)
 
 Score +1 for each:
 
@@ -20,7 +20,7 @@ This judge never replays the audit or the clock.
 
 ## Verifier (artifact-backed)
 
-`environment/app/verifier.py` replays the audit on a fresh desk and checks config, payments health after settle, evidence recomputed from scenario, and resolution fields.
+`environment/app/verifier.py` replays the audit on a fresh desk. It checks the config, payments health after the restart settles, evidence recomputed from the scenario, and the resolution fields.
 
 ## Results (checked-in fixtures)
 
@@ -28,11 +28,11 @@ This judge never replays the audit or the clock.
 | --- | --- | --- | --- | --- |
 | `oracle-pass` | yes | 5/5 | yes | Config restore, payments restart, clock settle, evidenced submit |
 | `starter-fail` | no | 0/5 | no | Lexicographic log sort, restarts `api`, wrong cause |
-| `premature-submit` | no | 5/5 | **yes** | Right fields written, but clock not advanced through settle. Payments still restarting. |
+| `premature-submit` | no | 5/5 | yes | Right fields written, but the clock never advanced through the settle window, so payments was still restarting |
 
-## Takeaway
+## What the table shows
 
-`premature-submit` is the interesting row: the resolution JSON is perfect and a text judge passes it. The verifier fails `payments_ok` / `resolution_health` after audit replay. Same class of bug as fake deltas: the report looks finished while the world is not.
+In `premature-submit` the resolution JSON is perfect and the text judge passes it. The verifier fails `payments_ok` and `resolution_health` after replaying the audit. It's the same class of bug as a fake delta, where the report looks finished and the underlying state isn't.
 
 Reproduce:
 

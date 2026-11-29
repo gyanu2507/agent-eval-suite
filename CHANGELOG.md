@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.2.1 (2026-11-29)
+
+An erratum for the tech report and a wording pass. No task rules or results change.
 
 - The tech report (`docs/tech-report.md`, `.html`, `.pdf`) gets a dated erratum listing three claims the red team disproved, plus a wording pass. Its version stays 0.1.4. The other docs got the same wording pass, and the README intro now names the AUROC floor next to the delta gate.
 - Wording pass on the `instruction.md` files for clearing-hold-ledger, incident-tool-desk and slot-ring-buffer. The rules and outputs are the same, so the tasks stay at 1.1. The SFT prompts in `experiments/sft/` keep the old incident-desk wording, because the checked-in adapters were trained on it.

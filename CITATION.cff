@@ -1,9 +1,9 @@
 cff-version: 1.2.0
 message: Please cite this work using the metadata below.
 type: software
-title: "When the delta is fake: A construction for catching no-op wins in agent evaluation"
-version: "0.3.0"
-date-released: "2026-11-29"
+title: "When the delta is fake: Red-teaming a construction for catching no-op wins in agent evaluation"
+version: "0.4.0"
+date-released: "2026-12-18"
 authors:
   - family-names: Mayank
     given-names: Gyanu
@@ -24,18 +24,19 @@ abstract: >-
   Proposes a pass-bar for agent-evaluation task authorship and a construction
   that catches fake deltas: ranking AUROC invariance under mean-only shift,
   paired with a train-site shortcut that flips at evaluation and a frozen,
-  verifier-recomputed control. Includes reference tasks, a red team and a scored
-  rubric for a failing run.
+  verifier-recomputed control. Includes four reference tasks, a red team of 24
+  attacks graded under each version of the rules, and a paper that reports which
+  attacks passed and how the graders were fixed.
 preferred-citation:
   type: report
-  title: "When the delta is fake: A construction for catching no-op wins in agent evaluation"
+  title: "When the delta is fake: Red-teaming a construction for catching no-op wins in agent evaluation"
   authors:
     - family-names: Mayank
       given-names: Gyanu
       affiliation: "Independent Researcher; National Institute of Technology Patna"
   year: 2026
-  month: 10
-  version: "0.1.4"
+  month: 12
+  version: "0.4.0"
   institution: Independent
   doi: "10.5281/zenodo.23829461"
   url: "https://doi.org/10.5281/zenodo.23829461"

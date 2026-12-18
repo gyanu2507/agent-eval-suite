@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 (2026-12-18)
+
+A revised paper and CI. Task rules and results are unchanged.
 
 - Paper: `docs/paper/main.tex` and `main.pdf` revise the tech report for arXiv. The erratum's corrections are written into the text, the red team and the fourth task (`incident-tool-desk`) are covered, and a related-work section is added. The first report stays in `docs/` with its erratum and now points to the paper.
 - CI: GitHub Actions runs `scripts/reproduce.sh` on Python 3.10 and 3.13 and fails if the regenerated figures differ from the committed ones.

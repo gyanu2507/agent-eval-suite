@@ -11,6 +11,8 @@ Pune, India · gyanumayank0@gmail.com · https://github.com/gyanu2507
 **DOI (concept, preferred):** https://doi.org/10.5281/zenodo.23829461  
 **Software:** https://github.com/gyanu2507/agent-eval-suite
 
+A revised version that writes these corrections into the text and reports the red team in full is in [`docs/paper/`](paper/main.pdf).
+
 ---
 
 ## Erratum (29 November 2026)

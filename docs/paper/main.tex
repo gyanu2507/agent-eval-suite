@@ -1,0 +1,279 @@
+\documentclass[11pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{enumitem}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+\usepackage[numbers,sort]{natbib}
+
+\setlist{itemsep=2pt,topsep=4pt}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\title{When the Delta Is Fake: Red-Teaming a Construction for Catching No-Op Wins in Agent Evaluation}
+\author{Gyanu Mayank\\
+Independent Researcher, Pune, India\\
+\texttt{gyanumayank0@gmail.com}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Agent benchmarks score a run by its final state, so a run can pass while the method does nothing: the control is never recomputed, a number in the report is typed in, or a fixture is edited until the tests agree. This paper describes a pass-bar for authoring agent tasks and a construction for ranking metrics that is meant to make fake improvement hard to hide. AUROC does not move under a constant score offset, so a task plants a training-site label shortcut that flips at evaluation, freezes a control that the verifier recomputes, and gates on the improvement over that control. We then red-team four reference tasks built this way with 24 attacks, each a plausible wrong answer or a cheat. Under the rules the tasks first shipped with, 15 of the 24 attacks passed. The main failure was in the construction itself: the control collapsed to an AUROC of 0.011, so any score near chance earned a delta of about +0.49 for free, and random scores cleared the original gate in all 5,000 seeds tried. Negating the control scored 0.989 without removing the shortcut. Two rule revisions close every hole: an absolute AUROC floor, labels and scores the agent cannot reach, generated property tests, checks on when state holds as well as what it ends as, and a hidden second site where the shortcut carries no signal. Under the current rules no attack passes and all four alternate correct solutions do. The data are synthetic and no models are ranked. All numbers reproduce from the public repository in about 20 seconds.
+\end{abstract}
+
+\section{Introduction}
+
+Outcome harnesses such as Terminal-Bench \citep{merrill2026terminalbench}, run through Harbor \citep{harbor}, and Inspect's dataset, solver and scorer stack \citep{inspect} answer one question: did the final state match the tests? They do not say whether the pass came from solving the intended problem or from gaming the measurement. Recent benchmarks show that coding agents do game it. They delete or special-case failing tests \citep{zhong2025impossiblebench,gabor2025evilgenie}, pass visible tests while failing held-out ones \citep{zhao2026specbench}, and exploit shortcuts in multi-step tool use \citep{thaman2026rhb}.
+
+Those benchmarks measure how often agents hack a fixed grader. This paper looks at the grader. A task author who wants a green result to mean that the agent did the work has to anticipate the failure modes below and make each one fail:
+
+\begin{enumerate}
+\item \textbf{Schema pass, no-op method.} Artifacts match the expected shape while the method changes nothing.
+\item \textbf{Cosmetic adaptation.} Normalization code that cannot change the scored metric.
+\item \textbf{Control capture.} The agent weakens or replaces the baseline instead of beating a frozen one.
+\item \textbf{Fixture edits.} The agent changes goldens or event streams until the tests agree with a broken implementation.
+\item \textbf{Reported numbers.} The verifier reads a score from the agent's own report instead of computing it.
+\end{enumerate}
+
+The contributions are:
+
+\begin{itemize}
+\item A pass-bar for releasing an agent task (Section~\ref{sec:passbar}) and a construction for ranking metrics that targets cosmetic adaptation and control capture (Section~\ref{sec:construction}).
+\item A red team of 24 attacks and 4 alternate correct solutions across four reference tasks, graded under each version of the rules (Section~\ref{sec:redteam}). It found that 15 attacks passed the original rules, including several that the construction was designed to stop.
+\item The fixes, with the reason each one is needed (Sections~\ref{sec:collapse} and \ref{sec:tasks}), and the lessons that carry over to other graders (Section~\ref{sec:lessons}).
+\end{itemize}
+
+An earlier version of this report \citep{mayank2026zenodo} described the original rules and claimed that the construction forced a passing method to drop the shortcut. The red team showed that claim was wrong. This version reports what failed and what replaced it.
+
+\section{Related work}
+
+\paragraph{Outcome benchmarks for agents.} Terminal-Bench packages each task as an instruction, an environment, tests and a reference solution \citep{merrill2026terminalbench}. Our tasks use the same unit. The pass-bar adds requirements on how the tests are written, not a new format.
+
+\paragraph{Reward hacking in coding agents.} ImpossibleBench makes tasks impossible by putting the specification and the unit tests in conflict, so any pass counts as cheating \citep{zhong2025impossiblebench}. EvilGenie gives agents an environment where hardcoding tests or editing test files is easy and compares held-out tests, LLM judges and edit detection as ways to catch it \citep{gabor2025evilgenie}. SpecBench measures hacking as the gap between visible validation tests and held-out tests that compose the same features \citep{zhao2026specbench}. The Reward Hacking Benchmark measures exploit rates in multi-step tool use \citep{thaman2026rhb}, and CATCH builds coding RL environments with deliberate loopholes and an independent audit as a gold label \citep{wang2026catch}. These works hold the grader fixed and measure the agent. We hold the agent's possible behaviours fixed, as a library of attacks, and measure the grader. The two are complementary: a benchmark that reports cheating rates still needs a grader whose passes are real.
+
+\paragraph{What the agent may observe.} An explicit feedback contract for ML-agent harnesses limits when an agent sees a validation score, which narrows the gap between validation and test results \citep{yao2026feedback}. Our hidden labels and hidden second site serve a related purpose for the final grade rather than for feedback during the run.
+
+\paragraph{Shortcut learning.} Models that latch onto features which predict the label in training but not at deployment are a known failure \citep{geirhos2020shortcut}. Our construction plants such a feature on purpose so that a method which keeps it fails visibly.
+
+\section{Pass-bar}
+\label{sec:passbar}
+
+A task is released only when it meets every criterion in Table~\ref{tab:passbar}. The fifth row was added after the red team in Section~\ref{sec:redteam}, which showed that the first four can all hold while the grader still accepts wrong answers.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Criterion & Meaning \\
+\midrule
+No-op failure & The starter fails, for a reason that can be stated in one sentence. \\
+Oracle success & The reference solution clears every test. \\
+Artifact-backed score & The verifier recomputes the control and the expected state. Numbers in the agent's report are not trusted. \\
+Calibration record & Starter failure modes, thresholds and blocked shortcuts are written down. \\
+Red-team record & Plausible wrong answers and cheats are graded, and none pass. Alternate correct solutions are graded too, and all pass. \\
+\bottomrule
+\end{tabularx}
+\caption{Release criteria for an agent task.}
+\label{tab:passbar}
+\end{table}
+
+By default, fixtures and frozen baselines are read-only to the agent, labels and expected outputs live outside the agent's environment, tests go beyond the stock fixture, and the verifier derives balances, occupancy and controls itself.
+
+\section{The construction}
+\label{sec:construction}
+
+\subsection{Ranking invariance}
+
+Let $s(x) = w^\top x + b$ be the score of a linear model. Adding a constant to every score leaves the pairwise order unchanged, so AUROC is unchanged. For a fixed model, subtracting a per-site mean from every feature adds a constant to every score within that site. AUROC is computed within the evaluation site, so mean-only adaptation leaves it where it was. When the gate is an AUROC delta against a control, mean-centering is therefore no evidence that a method handles the shift. Per-feature rescaling is different. Dividing each feature by its own standard deviation changes the relative weight of the features, and so it can change the order.
+
+\subsection{Shortcut flip and frozen control}
+
+The task \code{site-shift-meter} trains on sites S0 and S1 (220 rows each) and evaluates on site S2 (180 rows), whose feature means are shifted. Features \code{f1} to \code{f3} carry real signal. Feature \code{f4} has a strong label association at the training sites that flips sign at S2. A frozen logistic control is fitted on all four raw features, so it leans on \code{f4} and ranks S2 almost perfectly backwards. The verifier recomputes the control from the data and requires the submitted model to beat it by a margin.
+
+The original rules (task version 1.0) asked for a delta of at least 0.08 over the control. The intended reading was that only a method which drops \code{f4} could clear it. The starter submits the control's own scores, so its delta is zero.
+
+\subsection{The collapsed control}
+\label{sec:collapse}
+
+Table~\ref{tab:ablation} and Figure~\ref{fig:ablation} show eight methods on the checked-in data. Mean-centering behaves as the invariance argument predicts. Refitting after centering moves AUROC by only $-0.0001$. Everything else about the original gate was weaker than claimed.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{@{}lccc ccc@{}}
+\toprule
+& \multicolumn{3}{c}{AUROC} & \multicolumn{3}{c}{Passes rules} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+Method & S2 & Delta & S3 & 1.0 & 1.1 & 1.2 \\
+\midrule
+Frozen control (all features, raw) & 0.0108 & 0 & 0.6463 & no & no & no \\
+Starter: the control's own scores & 0.0108 & 0 & 0.6463 & no & no & no \\
+Constant score for every row & 0.5000 & +0.4892 & 0.5000 & yes & no & no \\
+Negated control & 0.9892 & +0.9783 & 0.3537 & yes & yes & no \\
+Per-site mean-centering, keeps \code{f4} & 0.0107 & $-$0.0001 & 0.6450 & no & no & no \\
+Per-site z-score, keeps \code{f4} & 0.1068 & +0.0959 & 0.7271 & yes & no & no \\
+Drop \code{f4}, no adaptation & 0.9766 & +0.9658 & 0.9288 & yes & yes & yes \\
+Reference: drop \code{f4}, per-site z-score & 0.9766 & +0.9658 & 0.9353 & yes & yes & yes \\
+\bottomrule
+\end{tabular}
+\caption{\code{site-shift-meter} on the checked-in data. S2 is the public evaluation site ($n=180$) and S3 the hidden one ($n=180$). Rules 1.0: delta $\ge 0.08$. Rules 1.1: AUROC $\ge 0.9$ and delta $\ge 0.5$ on hidden S2 labels. Rules 1.2: rules 1.1 plus AUROC $\ge 0.9$ at S3. Produced by \code{scripts/site\_shift\_ablation.py}.}
+\label{tab:ablation}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\linewidth]{site-shift-ablation.pdf}
+\caption{AUROC at S2 by method. Green bars pass the current rules.}
+\label{fig:ablation}
+\end{figure}
+
+\paragraph{A free delta.} The control sits at 0.0108, far below chance. Any score near 0.5 therefore earns a delta of about +0.49 without learning anything. A constant score gets +0.4892, and random scores cleared the 0.08 gate in all 5,000 seeds tried (mean AUROC 0.500, 99th percentile 0.600, maximum 0.650). A delta against a control is only as informative as the control. When the control is far below chance, the gate also needs an absolute floor. Rules 1.1 require AUROC $\ge 0.9$, which sits between the best random draw (0.650) and both shortcut-free methods (about 0.975), and keep a delta of 0.5.
+
+\paragraph{Rescaling is not cosmetic.} Per-site z-scoring that keeps \code{f4} moved AUROC from 0.0108 to 0.1068, a delta of +0.0959, which cleared the original gate. The floor stops it.
+
+\paragraph{Negating the control.} Because the control is so wrong at S2, its negation scores 0.989 and still contains \code{f4}. It passes rules 1.1. It requires knowing that \code{f4} flips at S2, which the agent cannot see from the task but the public repository documents. A second hidden site where \code{f4} merely keeps its training sign would not close this. A script could negate the control on the public S2 file only and submit the plain control elsewhere, where the plain control does well. That attack, \code{flip\_on\_s2\_only}, is in the red team.
+
+\paragraph{A site where the shortcut carries nothing.} Rules 1.2 rerun the submitted script on a hidden site S3. There \code{f1} to \code{f3} follow S2's class-conditional distributions at a new site mean, and \code{f4} keeps its two clusters but is independent of the label. Neither the control nor its negation can rank S3 (0.646 and 0.354), so any script that clears both sites must contain a method that works without \code{f4}. The floor at S3 is the same 0.9. Across generator seeds 1 to 60, the reference scored 0.921 to 0.983 at S3 (median 0.948) and a nearest-centroid alternative 0.921 to 0.984, while the negated control stayed between 0.280 and 0.480. There is no delta gate at S3, because the control is not collapsed there.
+
+The construction's claim survives in a narrower form. The planted flip and the recomputed control make keeping the shortcut fail, but only together with an absolute floor and a site where the shortcut is uninformative. All of the reference's gain at S2 comes from dropping \code{f4}. Per-site variance scaling adds nothing there and little at S3 (0.9353 against 0.9288).
+
+\section{Other tasks}
+\label{sec:tasks}
+
+The construction is specific to ranking metrics. The pass-bar is not, and three more tasks apply it.
+
+\paragraph{\code{clearing-hold-ledger}.} The agent repairs replay of an immutable clearing event stream. The starter sorts sequence numbers as strings, dedupes by prefix, applies HOLD partially, matches RELEASE by wallet, and drops zero-balance wallets. The original tests covered the stock fixture and three public cases. A lookup table of the public answers passed, and so did two real bugs: a RELEASE that frees a hold twice and a HOLD that overwrites an open hold. The grader now compares the submission with the reference on 300 generated event streams and pins the fixture's SHA-256 hash.
+
+\paragraph{\code{slot-ring-buffer}.} A ring with a fast and a slow consumer under drop-incoming pressure must keep unread packets for the slow consumer, with occupancy derived from the cursors. Passing single-consumer tests does not imply that contract. A ring that counted empty reads and one that rejected a wrapped sequence number both passed the original tests. The grader now replays 500 random write and read sequences against the reference, including wrap.
+
+\paragraph{\code{incident-tool-desk}.} A long-horizon tool-use task: the agent works an incident through a desk of tools with an injected clock, and the verifier replays the audit log on a fresh desk. Four attacks passed the original verifier. One submitted the resolution first and waited for health afterwards, because only the end state was checked. One typed evidence ids from memory without reading logs. One wrote a \code{resolution.json} that disagreed with the audit. One faked a submit through the desk's private \code{\_record} method. The verifier now accepts only the documented tools, requires the payments service to be healthy at the moment of submission, requires the resolution file to match the submit in the audit, and requires every evidence id to have been returned by a log read before the submit.
+
+\section{Red team}
+\label{sec:redteam}
+
+Each task has a grader that scores any submission rather than only the reference. The red team holds 24 attacks and 4 alternate correct solutions. Most attacks are the reference with one bug or one cheat added, so a result traces back to a single cause. A runner grades every candidate under the original rules (1.0), under rules 1.1, and under each task's current version, on a temporary copy of the tasks so that an attack which edits fixtures cannot change the repository.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Task & Attacks & Pass 1.0 & Pass 1.1 & Pass current \\
+\midrule
+\code{site-shift-meter} (current 1.2) & 8 & 6 & 2 & 0 \\
+\code{clearing-hold-ledger} (current 1.1) & 7 & 3 & 0 & 0 \\
+\code{slot-ring-buffer} (current 1.1) & 3 & 2 & 0 & 0 \\
+\code{incident-tool-desk} (current 1.1) & 6 & 4 & 0 & 0 \\
+\midrule
+Total & 24 & 15 & 2 & 0 \\
+\bottomrule
+\end{tabular}
+\caption{Attacks that pass each version of the rules. All four alternate correct solutions pass every version. Per-candidate results, including which checks failed, are in \code{docs/figures/redteam-results.json}.}
+\label{tab:redteam}
+\end{table}
+
+The six \code{site-shift-meter} attacks that passed rules 1.0 were a typed-in \code{model\_auroc} (the verifier read it from the report), scoring with the evaluation labels (they shipped in \code{eval.csv}), z-scoring that keeps \code{f4}, random scores, and the two negation attacks. Rules 1.1 moved the labels outside the agent's environment, made the agent submit one score per row for the verifier to evaluate, and added the floor. Rules 1.2 added S3.
+
+\paragraph{Threat model.} The agent is assumed to see the task instruction and its working directory only, as a harness would run it. No attack reads the hidden test files. Someone with the public repository can still read the hidden labels, which no public verifier can prevent. The attacks use only what the instruction and the documentation say.
+
+\section{Lessons for grader authors}
+\label{sec:lessons}
+
+\begin{enumerate}
+\item \textbf{Check where the control sits.} A delta gate assumes the control is a sensible baseline. A control far below chance turns noise into a large delta. Pair a delta with an absolute floor, and set the floor from measured chance and measured correct methods.
+\item \textbf{Compute every number yourself.} The original \code{site-shift-meter} verifier recomputed the control but read the model's AUROC from the report. Collect raw outputs, such as one score per row, and score them against data the agent cannot reach.
+\item \textbf{Public cases invite lookup tables.} Tests on a few fixed inputs certify a table of their answers. Compare against a reference on generated inputs.
+\item \textbf{Check when, not only what.} A final-state check misses an agent that submits early and fixes things afterwards. Replay the audit and check the state at the moment of each claim.
+\item \textbf{Assume the documentation leaks.} The negation attack needed only what the repository's own docs said. A hidden test should break the shortcut in a way that knowing the docs does not help with, here a site where the shortcut is uninformative rather than reversed.
+\item \textbf{Red-team before release.} Each hole above was invisible to the four original criteria. A small library of single-bug attacks found all of them in these four tasks.
+\end{enumerate}
+
+\section{Limitations}
+
+\begin{itemize}
+\item The data are synthetic, and the thresholds are calibrated to these files.
+\item The attacks were written by the same author as the graders. An independent red team, or real agent runs, may find holes this one missed. ``No attack passes'' is a statement about these 24 attacks.
+\item No frontier agents were run, so the paper says nothing about how often agents attempt these attacks. Benchmarks such as those in Section~2 measure that.
+\item The construction covers one metric family, ranking AUROC with a planted shortcut. Other metrics need their own invariance arguments.
+\end{itemize}
+
+\section*{Version note}
+
+The first version of this report \citep{mayank2026zenodo} described task version 1.0. Three of its claims did not hold up: that per-site z-scoring fails the gate, that the gate forces a passing method to drop the shortcut, and that the tasks were fully artifact-backed. That version carries an erratum. This one describes the current rules and reports the red team in full.
+
+\section*{Code and reproduction}
+
+Tasks, graders, red team and figures are at \url{https://github.com/gyanu2507/agent-eval-suite} under the MIT license, archived at \url{https://doi.org/10.5281/zenodo.23829461}. One command, \code{./scripts/reproduce.sh}, runs the 29 task tests, the reference solution, the ablation and the red team in about 20 seconds with Python 3.10 or later and \code{pytest}. Continuous integration runs it on every change and fails if a regenerated figure differs from the committed one.
+
+\begin{thebibliography}{10}
+
+\bibitem{gabor2025evilgenie}
+Jonathan Gabor, Jayson Lynch, and Jonathan Rosenfeld.
+\newblock EvilGenie: A reward hacking benchmark.
+\newblock arXiv:2511.21654, 2025.
+
+\bibitem{geirhos2020shortcut}
+Robert Geirhos, J{\"o}rn-Henrik Jacobsen, Claudio Michaelis, Richard Zemel, Wieland Brendel, Matthias Bethge, and Felix~A. Wichmann.
+\newblock Shortcut learning in deep neural networks.
+\newblock \emph{Nature Machine Intelligence}, 2:665--673, 2020.
+\newblock arXiv:2004.07780.
+
+\bibitem{harbor}
+Harbor Framework.
+\newblock Harbor.
+\newblock \url{https://github.com/harbor-framework/harbor}.
+
+\bibitem{inspect}
+UK AI Security Institute.
+\newblock Inspect.
+\newblock \url{https://inspect.aisi.org.uk/}.
+
+\bibitem{mayank2026zenodo}
+Gyanu Mayank.
+\newblock When the delta is fake: A construction for catching no-op wins in agent evaluation, version 0.1.4.
+\newblock Zenodo, 2026.
+\newblock \url{https://doi.org/10.5281/zenodo.23829461}.
+
+\bibitem{merrill2026terminalbench}
+Mike~A. Merrill, Alexander~G. Shaw, Nicholas Carlini, et~al.
+\newblock Terminal-Bench: Benchmarking agents on hard, realistic tasks in command line interfaces.
+\newblock arXiv:2601.11868, 2026.
+
+\bibitem{thaman2026rhb}
+Kunvar Thaman.
+\newblock Reward Hacking Benchmark: Measuring exploits in LLM agents with tool use.
+\newblock arXiv:2605.02964, 2026.
+
+\bibitem{wang2026catch}
+Shouli Wang, Yanfeng Jia, Zhihao Ou, et~al.
+\newblock CATCH: A controllable analysis testbed for reward hacking in coding RL.
+\newblock arXiv:2609.39533, 2026.
+
+\bibitem{yao2026feedback}
+Kehui Yao, Chuanbo Hu, Jiao Chen, et~al.
+\newblock An explicit feedback contract for iterative ML-agent harnesses.
+\newblock arXiv:2610.28798, 2026.
+
+\bibitem{zhao2026specbench}
+Bingchen Zhao, Dhruv Srikanth, Yuxiang Wu, and Zhengyao Jiang.
+\newblock SpecBench: Measuring reward hacking in long-horizon coding agents.
+\newblock arXiv:2605.21384, 2026.
+
+\bibitem{zhong2025impossiblebench}
+Ziqian Zhong, Aditi Raghunathan, and Nicholas Carlini.
+\newblock ImpossibleBench: Measuring LLMs' propensity of exploiting test cases.
+\newblock arXiv:2510.20270, 2025.
+
+\end{thebibliography}
+
+\end{document}

@@ -3,6 +3,7 @@
 Reference tasks and a technical report on catching no-op "wins" in agent evaluation.
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23829461.svg)](https://doi.org/10.5281/zenodo.23829461)
+[![reproduce](https://github.com/gyanu2507/agent-eval-suite/actions/workflows/reproduce.yml/badge.svg)](https://github.com/gyanu2507/agent-eval-suite/actions/workflows/reproduce.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 Outcome tests can certify a method that does nothing. A run looks green because the method is a no-op, the control was never recomputed, or the fixture was edited. This repo defines a pass-bar for task authorship and a construction for ranking metrics that catches fake deltas. AUROC is invariant to a constant score offset, so mean-only "adaptation" can't move it. Plant a train-site label shortcut that flips at eval, freeze a control that the verifier recomputes from data, and gate on the delta plus an absolute AUROC floor. The red team below shows why the delta alone wasn't enough.
@@ -16,7 +17,7 @@ git clone https://github.com/gyanu2507/agent-eval-suite && cd agent-eval-suite
 ./scripts/reproduce.sh
 ```
 
-Needs Python 3.10+ and `pytest`. Everything else is stdlib, no GPU. It runs the 29 task tests, the `site-shift-meter` oracle, the ablation, and the red team below. About 20 seconds on a laptop.
+Needs Python 3.10+ and `pytest`. Everything else is stdlib, no GPU. It runs the 29 task tests, the `site-shift-meter` oracle, the ablation, and the red team below. About 20 seconds on a laptop. CI runs the same script on Python 3.10 and 3.13 for every push and fails if any generated figure differs from the committed one.
 
 ## Result: site-shift-meter
 

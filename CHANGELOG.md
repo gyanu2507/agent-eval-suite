@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- CI: GitHub Actions runs `scripts/reproduce.sh` on Python 3.10 and 3.13 and fails if the regenerated figures differ from the committed ones.
+
 ## 0.3.0 (2026-11-29)
 
 Closes the last open red-team hole. site-shift-meter moves to task version 1.2. The other tasks stay at 1.1.

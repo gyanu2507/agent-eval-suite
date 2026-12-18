@@ -1,0 +1,33 @@
+name: reproduce
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install pytest
+        run: python -m pip install pytest
+      - name: Task tests, oracle, ablation and red team
+        run: ./scripts/reproduce.sh
+      - name: Generated figures match the committed ones
+        run: |
+          if ! git diff --exit-code --stat; then
+            echo "::error::reproduce.sh changed committed outputs. Rerun it locally and commit the result."
+            exit 1
+          fi

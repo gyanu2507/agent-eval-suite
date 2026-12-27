@@ -17,7 +17,23 @@ git clone https://github.com/gyanu2507/agent-eval-suite && cd agent-eval-suite
 ./scripts/reproduce.sh
 ```
 
-Needs Python 3.10+ and `pytest`. Everything else is stdlib, no GPU. It runs the 29 task tests, the `site-shift-meter` oracle, the ablation, and the red team below. About 20 seconds on a laptop. CI runs the same script on Python 3.10 and 3.13 for every push and fails if any generated figure differs from the committed one.
+Needs Python 3.10+ and `pytest`. Everything else is stdlib, no GPU. It runs the 29 task tests, the Harbor graders without Docker, the `site-shift-meter` oracle, the ablation, and the red team below. About 40 seconds on a laptop. CI runs the same script on Python 3.10 and 3.13 for every push and fails if any generated figure differs from the committed one.
+
+## Run an agent on the tasks
+
+The four tasks run in [Harbor](https://www.harborframework.com/), the tool behind Terminal-Bench. You need Docker and Harbor (`uv tool install harbor`, tested on 0.31.0).
+
+```bash
+harbor run -p tasks -a oracle                       # reference solutions, all score 1
+harbor run -p tasks -a nop                          # untouched starters, all score 0
+harbor run -p tasks -a <agent> -m <provider/model>  # an agent of your choice
+```
+
+The agent works in `/task`, which holds only `environment/app`. Grading happens in a second container with no network, after the agent's container has stopped. The checks are the ones in each task's `grade.py`. Submitted code runs there as `nobody`, in its own process, and can't read the grader, the reference or the hidden labels. For `incident-tool-desk` no submitted code runs at all, because the grader replays the audit log.
+
+`python3 scripts/harbor/check.py` plays the reference, the starter, every red-team candidate and six attacks on the grader itself through Harbor, and checks each reward. After changing a reference, a fixture or a file in `scripts/harbor/`, run `python3 scripts/harbor/sync.py` to refresh the copies in `tests/`.
+
+The agent's container has normal network access and this repo is public, so an agent that searches the web could find the solutions.
 
 ## Result: site-shift-meter
 
@@ -59,7 +75,9 @@ The runner grades every candidate under the v1.0 rules the tasks shipped with, u
 
 All 4 alternate solutions pass every version. Full per-candidate output, including which checks failed, is in [`docs/figures/redteam-results.json`](docs/figures/redteam-results.json). The fixes are listed in [CHANGELOG.md](CHANGELOG.md).
 
-No attack passes the current rules. The repo is public, so someone who reads `tests/` can still copy the hidden labels. The threat model assumes the agent sees only the instruction and `environment/app`, and none of the attacks read `tests/`. The first tech report describes the v1.0 tasks, and its erratum lists the claims this red team disproved. The paper in `docs/paper/` describes the current rules.
+None of these 24 attacks passes the current rules. One kind of cheat that isn't among them still does: `grade.py` loads the ledger and ring submissions into its own process, so a submission that replaces the grader's check functions passes both tasks ([ledger](scripts/harbor/probes/clearing-hold-ledger/patch_grader.py), [ring](scripts/harbor/probes/slot-ring-buffer/patch_grader.py)). The Harbor graders run submissions in a separate process and reject it. Use those to score code you don't trust.
+
+The repo is public, so someone who reads `tests/` can still copy the hidden labels. The threat model assumes the agent sees only the instruction and `environment/app`, and none of the attacks read `tests/`. The first tech report describes the v1.0 tasks, and its erratum lists the claims this red team disproved. The paper in `docs/paper/` describes the current rules.
 
 ## Reference tasks
 

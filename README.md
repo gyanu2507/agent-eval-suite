@@ -35,7 +35,7 @@ Those commands need a clone. The tasks are also public on Harbor's hub, where yo
 harbor run -t gyanu2507/site-shift-meter -a oracle
 ```
 
-Hub pages: [`clearing-hold-ledger`](https://hub.harborframework.com/tasks/gyanu2507/clearing-hold-ledger), [`incident-tool-desk`](https://hub.harborframework.com/tasks/gyanu2507/incident-tool-desk), [`site-shift-meter`](https://hub.harborframework.com/tasks/gyanu2507/site-shift-meter), [`slot-ring-buffer`](https://hub.harborframework.com/tasks/gyanu2507/slot-ring-buffer). The hub copies were uploaded by hand from commit `817d269`, so later changes here may not be there yet. The hub labels them 1.0.0, but the task versions are the ones in each `task.toml`.
+Hub pages: [`clearing-hold-ledger`](https://hub.harborframework.com/tasks/gyanu2507/clearing-hold-ledger), [`incident-tool-desk`](https://hub.harborframework.com/tasks/gyanu2507/incident-tool-desk), [`site-shift-meter`](https://hub.harborframework.com/tasks/gyanu2507/site-shift-meter), [`slot-ring-buffer`](https://hub.harborframework.com/tasks/gyanu2507/slot-ring-buffer). The hub copies were uploaded by hand from commit `03bf78c`, so later changes here may not be there yet. The hub numbers uploads its own way, so go by the version in each `task.toml`.
 
 The agent works in `/task`, which holds only `environment/app`. Grading happens in a second container with no network, after the agent's container has stopped. The checks are the ones in each task's `grade.py`. Submitted code runs there as `nobody`, in its own process, and can't read the grader, the reference or the hidden labels. For `incident-tool-desk` no submitted code runs at all, because the grader replays the audit log.
 

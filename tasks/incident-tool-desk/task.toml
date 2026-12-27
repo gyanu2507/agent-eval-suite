@@ -9,7 +9,7 @@ description = "Resolve an incident through a tool desk with its own clock. The g
 [metadata]
 name = "incident-tool-desk"
 lane = "long-horizon-tools"
-difficulty = "hard"
+difficulty = "easy"
 languages = ["python"]
 tags = ["tools", "incident", "audit-replay", "clock", "long-horizon"]
 

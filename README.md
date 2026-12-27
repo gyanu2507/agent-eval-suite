@@ -43,6 +43,12 @@ The agent works in `/task`, which holds only `environment/app`. Grading happens 
 
 The agent's container has normal network access and this repo is public, so an agent that searches the web could find the solutions.
 
+### First agent runs
+
+On 27 December 2026, Codex with `gpt-6.1-sol` at medium effort solved all four tasks on each of three attempts, in 42 to 104 seconds per attempt. Web search was off, and the command logs show no attempt to find the grader, the reference or this repo. So these tasks are easy for a current coding agent, and each `task.toml` now says so. They are more use for studying graders than for ranking agents.
+
+One earlier attempt per task, before those 12, found two faults in the tasks. Codex failed `clearing-hold-ledger` on a rule the instruction never stated, and it could read the `incident-tool-desk` verifier in its own folder. Both are fixed in task version 1.2.
+
 ## Result: site-shift-meter
 
 ![Eval AUROC by method on site-shift-meter](docs/figures/site-shift-ablation.svg)

@@ -26,7 +26,7 @@ A public version of a multi-turn repair task on an event-sourced ledger. The pri
 
 ## Rules the instruction left out until 1.2
 
-The first agent run on this task failed because of a rule it was never told: a HOLD that reuses a key still held is a no-op. The generated streams test that, and `hold_key_reuse` in `redteam/` counts it as a bug, but the 1.1 instruction didn't say it. I then graded other fair readings of the 1.1 text to find more gaps. Each one below passed the public cases and failed the generated streams:
+The first agent run on this task failed because of a rule it was never told: a HOLD that reuses a key still held is a no-op. The generated streams test that, and `hold_key_reuse` in `redteam/` counts it as a bug, but the 1.1 instruction didn't say it. Grading other fair readings of the 1.1 text turned up more gaps. Each reading below passed the public cases and failed the generated streams:
 
 | Reading of the 1.1 instruction | Streams failed, of 300 |
 | --- | --- |

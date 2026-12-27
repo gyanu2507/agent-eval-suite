@@ -9,7 +9,7 @@ description = "Repair a wallet ledger that replays clearing events with holds, r
 [metadata]
 name = "clearing-hold-ledger"
 lane = "event-sourcing-repair"
-difficulty = "hard"
+difficulty = "easy"
 languages = ["python"]
 tags = ["event-sourcing", "idempotency", "holds", "state-replay"]
 

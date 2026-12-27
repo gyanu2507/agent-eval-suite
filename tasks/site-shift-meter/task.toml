@@ -9,7 +9,7 @@ description = "Detect faulty meters on a shifted site. The grader reruns the scr
 [metadata]
 name = "site-shift-meter"
 lane = "distribution-shift"
-difficulty = "medium"
+difficulty = "easy"
 languages = ["python"]
 tags = ["distribution-shift", "calibration", "auroc", "tabular"]
 

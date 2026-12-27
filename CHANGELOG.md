@@ -11,6 +11,7 @@ The four tasks now run in Harbor, so an agent can be pointed at them. The first 
 - The tasks are public on [Harbor's hub](https://hub.harborframework.com/tasks/gyanu2507/site-shift-meter) as `gyanu2507/<task>`, uploaded from commit `817d269`.
 - clearing-hold-ledger 1.2: the instruction now states rules that the generated streams test and 1.1 left out, such as a HOLD on a key that is still held being a no-op. The first agent run failed on that one. The red team had counted breaking it as a bug (`hold_key_reuse`), though the instruction never ruled it out. Reference and grader are unchanged. The task's CALIBRATION.md lists every reading that lost points.
 - incident-tool-desk 1.2: `verifier.py` moves from the agent's folder to `tests/`, because the first agent to run the task read it before writing its policy. The instruction states the rules only that file had shown. The checks are unchanged.
+- All four tasks are now labelled `easy` in `task.toml`. Three were labelled `hard` and one `medium` before any agent had played them. Codex with `gpt-6.1-sol` then passed all 12 attempts on the fixed versions, in under two minutes each.
 - incident-tool-desk's instruction now says where `artifacts/` goes, which is where `run_desk.py` already writes it.
 
 ## 0.4.0 (2026-12-18)

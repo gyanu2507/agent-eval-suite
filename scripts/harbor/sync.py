@@ -21,7 +21,6 @@ PRISTINE = {
     "clearing-hold-ledger": ["solution/replay.py"],
     "incident-tool-desk": [
         "environment/app/desk.py",
-        "environment/app/verifier.py",
         "environment/app/data/scenario.json",
     ],
     "site-shift-meter": [

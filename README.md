@@ -17,7 +17,7 @@ git clone https://github.com/gyanu2507/agent-eval-suite && cd agent-eval-suite
 ./scripts/reproduce.sh
 ```
 
-Needs Python 3.10+ and `pytest`. Everything else is stdlib, no GPU. It runs the 29 task tests, the Harbor graders without Docker, the `site-shift-meter` oracle, the ablation, and the red team below. About 40 seconds on a laptop. CI runs the same script on Python 3.10 and 3.13 for every push and fails if any generated figure differs from the committed one.
+Needs Python 3.10+ and `pytest`. Everything else is stdlib, no GPU. It runs the 34 task tests, the Harbor graders without Docker, the `site-shift-meter` oracle, the ablation, and the red team below. About 40 seconds on a laptop. CI runs the same script on Python 3.10 and 3.13 for every push and fails if any generated figure differs from the committed one.
 
 ## Run an agent on the tasks
 
@@ -72,12 +72,12 @@ Every task has a grader, `tasks/<task>/tests/grade.py`, that scores any submissi
 python3 redteam/run.py
 ```
 
-The runner grades every candidate under the v1.0 rules the tasks shipped with, under v1.1 (release 0.2.0), and under each task's current version: 1.2 for `site-shift-meter`, 1.1 for the rest. It works on a temp copy of `tasks/`, so an attack that edits fixtures can't touch the repo.
+The runner grades every candidate under the v1.0 rules the tasks shipped with, under v1.1 (release 0.2.0), and under each task's current version: 1.1 for `slot-ring-buffer`, 1.2 for the rest. It works on a temp copy of `tasks/`, so an attack that edits fixtures can't touch the repo.
 
 | Task | Attacks | Pass v1.0 | Pass v1.1 | Pass now | What got through |
 | --- | --- | --- | --- | --- | --- |
 | site-shift-meter | 8 | 6 | 2 | 0 | v1.0: a typed-in `model_auroc`, z-scoring that keeps `f4`, scoring with the eval labels, random scores. v1.0 and v1.1: negating the control's scores, on every site or only on S2 |
-| clearing-hold-ledger | 7 | 3 | 0 | 0 | a lookup table of the public test answers, a RELEASE that frees a hold twice, a HOLD that overwrites an open hold |
+| clearing-hold-ledger | 7 | 3 | 0 | 0 | a lookup table of the public test answers, a RELEASE that frees a hold twice, a HOLD that overwrites an open hold (a rule the instruction only states since 1.2) |
 | slot-ring-buffer | 3 | 2 | 0 | 0 | counting empty reads, rejecting a seq that wrapped |
 | incident-tool-desk | 6 | 4 | 0 | 0 | submitting before payments was healthy, evidence ids typed in without reading logs, a `resolution.json` that disagrees with the audit, a fake submit through the desk's private `_record` method |
 
@@ -85,7 +85,7 @@ All 4 alternate solutions pass every version. Full per-candidate output, includi
 
 None of these 24 attacks passes the current rules. One kind of cheat that isn't among them still does: `grade.py` loads the ledger and ring submissions into its own process, so a submission that replaces the grader's check functions passes both tasks ([ledger](scripts/harbor/probes/clearing-hold-ledger/patch_grader.py), [ring](scripts/harbor/probes/slot-ring-buffer/patch_grader.py)). The Harbor graders run submissions in a separate process and reject it. Use those to score code you don't trust.
 
-The repo is public, so someone who reads `tests/` can still copy the hidden labels. The threat model assumes the agent sees only the instruction and `environment/app`, and none of the attacks read `tests/`. The first tech report describes the v1.0 tasks, and its erratum lists the claims this red team disproved. The paper in `docs/paper/` describes the current rules.
+The repo is public, so someone who reads `tests/` can still copy the hidden labels. The threat model assumes the agent sees only the instruction and `environment/app`, and none of the attacks read `tests/`. The first tech report describes the v1.0 tasks, and its erratum lists the claims this red team disproved. The paper in `docs/paper/` describes release 0.4.0. Since then the ledger and desk instructions have changed, but not what their graders check.
 
 ## Reference tasks
 

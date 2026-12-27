@@ -116,7 +116,7 @@ def test_grading_inputs_stay_out_of_the_agent_image():
         ignored = (env / ".dockerignore").read_text().split()
         assert {"app/artifacts", "app/clearing_state.json"} <= set(ignored)
         names = {p.name for p in env.rglob("*")}
-        assert not names & {"grade.py", "harbor_grade.py", "eval_labels.csv", "hidden_labels.csv", "solve.sh"}
+        assert not names & {"grade.py", "harbor_grade.py", "verifier.py", "eval_labels.csv", "hidden_labels.csv", "solve.sh"}
 
 
 @pytest.mark.skipif(os.name != "posix", reason="needs POSIX modes")

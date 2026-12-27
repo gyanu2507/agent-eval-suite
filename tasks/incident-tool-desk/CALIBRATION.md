@@ -25,6 +25,12 @@ A long-horizon tool-use task: multi-step incident response with an injected cloc
 - Health settle requires `advance_clock` through `restart_settle_sec`.
 - Evidence must match payments timeout lines recomputed from the scenario.
 
+## Changes in 1.2
+
+`verifier.py` used to sit in `environment/app`, where the agent works. In the first agent run on this task, the agent read it before writing its policy and ran it on its own output, which also prints the expected evidence ids. It now lives in `tests/`, and no agent image contains it.
+
+The instruction had relied on that file for some rules, so 1.2 states them: submit exactly once, which log lines count as evidence and in what order, which actions to list, and that `resolution.json` must match the submit in the audit. The checks themselves are the same as in 1.1.
+
 ## Verifier changes in v1.1
 
 The red team (`redteam/`) got four policies past the v1.0 verifier. Each check below closes one:

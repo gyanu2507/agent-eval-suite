@@ -3,7 +3,7 @@ artifacts = [{ source = "/task/environment/app", exclude = ["__pycache__"] }]
 
 [task]
 name = "gyanu2507/incident-tool-desk"
-version = "1.1"
+version = "1.2"
 description = "Resolve an incident through a tool desk with its own clock. The grader replays the tool-call log."
 
 [metadata]

@@ -8,6 +8,7 @@ from pathlib import Path
 TASK = Path(__file__).resolve().parents[1]
 APP = TASK / "environment" / "app"
 SCENARIO = APP / "data" / "scenario.json"
+VERIFIER = TASK / "tests" / "verifier.py"
 SOLUTION_POLICY = TASK / "solution" / "policy.py"
 STARTER_POLICY = APP / "policy.py"
 
@@ -50,7 +51,7 @@ def test_starter_fails_verifier(tmp_path: Path):
     submitted = starter.run_policy(desk)
     out = tmp_path / "starter"
     _write_artifacts(desk, submitted, out)
-    ver = _load(APP / "verifier.py", "verifier_starter")
+    ver = _load(VERIFIER, "verifier_starter")
     result = ver.score(SCENARIO, out / "audit.jsonl", out / "resolution.json")
     assert result["pass"] is False
     assert result["checks"]["root_cause"] is False
@@ -62,7 +63,7 @@ def test_oracle_passes_verifier(tmp_path: Path):
     submitted = oracle.run_policy(desk)
     out = tmp_path / "oracle"
     _write_artifacts(desk, submitted, out)
-    ver = _load(APP / "verifier.py", "verifier_oracle")
+    ver = _load(VERIFIER, "verifier_oracle")
     result = ver.score(SCENARIO, out / "audit.jsonl", out / "resolution.json")
     assert result["pass"] is True
     assert result["checks"]["evidence"] is True
@@ -82,7 +83,7 @@ def test_pretty_resolution_without_audit_fails(tmp_path: Path):
         "final_timeout_ms": 5000,
     }
     (out / "resolution.json").write_text(json.dumps(fake) + "\n")
-    ver = _load(APP / "verifier.py", "verifier_fake")
+    ver = _load(VERIFIER, "verifier_fake")
     result = ver.score(SCENARIO, out / "audit.jsonl", out / "resolution.json")
     assert result["pass"] is False
     assert result["checks"]["payments_ok"] is False

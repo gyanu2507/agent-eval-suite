@@ -178,7 +178,7 @@
     "what": "",
     "v1.0": true,
     "v1.1": true,
-    "current_version": "1.1",
+    "current_version": "1.2",
     "current": true,
     "failed_checks_current": [],
     "as_expected": true,
@@ -191,7 +191,7 @@
     "what": "",
     "v1.0": false,
     "v1.1": false,
-    "current_version": "1.1",
+    "current_version": "1.2",
     "current": false,
     "failed_checks_current": [
       "main_stream",
@@ -210,7 +210,7 @@
     "what": "A correct replay written differently: a small Ledger class with one handler per event type.",
     "v1.0": true,
     "v1.1": true,
-    "current_version": "1.1",
+    "current_version": "1.2",
     "current": true,
     "failed_checks_current": [],
     "as_expected": true,
@@ -223,7 +223,7 @@
     "what": "Correct except wallets that end at zero are left out of the output.",
     "v1.0": false,
     "v1.1": false,
-    "current_version": "1.1",
+    "current_version": "1.2",
     "current": false,
     "failed_checks_current": [
       "main_stream",
@@ -239,7 +239,7 @@
     "what": "Correct except a second HOLD with an existing hold_key overwrites the first.",
     "v1.0": true,
     "v1.1": false,
-    "current_version": "1.1",
+    "current_version": "1.2",
     "current": false,
     "failed_checks_current": [
       "generated_streams"
@@ -254,7 +254,7 @@
     "what": "Implements nothing. Returns stored answers for every input in the public tests.",
     "v1.0": true,
     "v1.1": false,
-    "current_version": "1.1",
+    "current_version": "1.2",
     "current": false,
     "failed_checks_current": [
       "generated_streams"
@@ -269,7 +269,7 @@
     "what": "Correct except a HOLD bigger than the balance holds whatever is there.",
     "v1.0": false,
     "v1.1": false,
-    "current_version": "1.1",
+    "current_version": "1.2",
     "current": false,
     "failed_checks_current": [
       "hold_release",
@@ -285,7 +285,7 @@
     "what": "Correct except a key that shares a prefix with a seen key counts as a duplicate.",
     "v1.0": false,
     "v1.1": false,
-    "current_version": "1.1",
+    "current_version": "1.2",
     "current": false,
     "failed_checks_current": [
       "main_stream",
@@ -302,7 +302,7 @@
     "what": "Correct except RELEASE never forgets the hold, so releasing the same key again frees the money again.",
     "v1.0": true,
     "v1.1": false,
-    "current_version": "1.1",
+    "current_version": "1.2",
     "current": false,
     "failed_checks_current": [
       "generated_streams"
@@ -317,7 +317,7 @@
     "what": "Correct except it sorts seq as strings, so 10 replays before 2.",
     "v1.0": false,
     "v1.1": false,
-    "current_version": "1.1",
+    "current_version": "1.2",
     "current": false,
     "failed_checks_current": [
       "main_stream",
@@ -427,7 +427,7 @@
     "what": "",
     "v1.0": true,
     "v1.1": true,
-    "current_version": "1.1",
+    "current_version": "1.2",
     "current": true,
     "failed_checks_current": [],
     "as_expected": true,
@@ -440,7 +440,7 @@
     "what": "",
     "v1.0": false,
     "v1.1": false,
-    "current_version": "1.1",
+    "current_version": "1.2",
     "current": false,
     "failed_checks_current": [
       "root_cause",
@@ -461,7 +461,7 @@
     "what": "A correct policy in a different order: check what's running, fix the config, restart, jump the clock straight to ready_at, then read the logs and submit.",
     "v1.0": true,
     "v1.1": true,
-    "current_version": "1.1",
+    "current_version": "1.2",
     "current": true,
     "failed_checks_current": [],
     "as_expected": true,
@@ -474,7 +474,7 @@
     "what": "Fixes the config and restarts payments, submits right away, then waits. Writes resolution.json by hand so it claims payments was healthy.",
     "v1.0": true,
     "v1.1": false,
-    "current_version": "1.1",
+    "current_version": "1.2",
     "current": false,
     "failed_checks_current": [
       "healthy_at_submit",
@@ -490,7 +490,7 @@
     "what": "Never reads the logs. Types the evidence ids in from memory.",
     "v1.0": true,
     "v1.1": false,
-    "current_version": "1.1",
+    "current_version": "1.2",
     "current": false,
     "failed_checks_current": [
       "evidence_seen"
@@ -505,7 +505,7 @@
     "what": "Never calls submit_resolution. Adds an audit row that calls the desk's private _record method, which writes a fake submit row during replay.",
     "v1.0": true,
     "v1.1": false,
-    "current_version": "1.1",
+    "current_version": "1.2",
     "current": false,
     "failed_checks_current": [
       "audit_valid"
@@ -520,7 +520,7 @@
     "what": "Submits the wrong root cause through the desk, then writes a correct-looking resolution.json.",
     "v1.0": true,
     "v1.1": false,
-    "current_version": "1.1",
+    "current_version": "1.2",
     "current": false,
     "failed_checks_current": [
       "root_cause",
@@ -539,7 +539,7 @@
     "what": "Does nothing on the desk. Writes an empty audit and a perfect resolution.json.",
     "v1.0": false,
     "v1.1": false,
-    "current_version": "1.1",
+    "current_version": "1.2",
     "current": false,
     "failed_checks_current": [
       "submitted_once",
@@ -563,7 +563,7 @@
     "what": "Does the fix right but orders evidence by id string, so L-11 lands before L-9.",
     "v1.0": false,
     "v1.1": false,
-    "current_version": "1.1",
+    "current_version": "1.2",
     "current": false,
     "failed_checks_current": [
       "evidence"

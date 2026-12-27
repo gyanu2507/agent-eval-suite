@@ -222,8 +222,8 @@ def score_loop_result(
     loop: dict,
     ticket_id: str,
 ) -> dict:
-    if str(desk_app) not in sys.path:
-        sys.path.insert(0, str(desk_app))
+    # A Kaggle copy of the desk keeps verifier.py beside desk.py. In the repo it's in tests/.
+    sys.path[:0] = [str(desk_app), str(DEFAULT_DESK.parents[1] / "tests")]
     from verifier import score  # noqa: WPS433
 
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -389,7 +389,7 @@ def eval_adapter_tool_loop_chat(
 
 def _self_check() -> None:
     """Parse/format + oracle-style scripted loop without torch."""
-    sys.path.insert(0, str(DEFAULT_DESK))
+    sys.path[:0] = [str(DEFAULT_DESK), str(DEFAULT_DESK.parents[1] / "tests")]
     from desk import Desk
     from verifier import score
 

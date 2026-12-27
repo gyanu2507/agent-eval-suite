@@ -16,7 +16,7 @@ def main(submitted: Path, out: Path) -> None:
     with isolate.collected(submitted) as app:
         artifacts = app / "artifacts"
         try:
-            verifier = grade._load(grade.APP / "verifier.py", "verifier")
+            verifier = grade._load(grade.VERIFIER, "verifier")
             result = verifier.score(grade.SCENARIO, artifacts / "audit.jsonl", artifacts / "resolution.json")
         except Exception as exc:  # a missing or malformed artifact is a fail, not a grader error
             result = {"pass": False, "checks": {"replay": False}, "error": repr(exc)}

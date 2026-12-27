@@ -56,7 +56,7 @@ def parse_tool_calls(text: str) -> list[tuple[str, dict]]:
 
 
 def replay_and_score(calls: list[tuple[str, dict]], out_dir: Path) -> dict:
-    sys.path.insert(0, str(DESK_APP))
+    sys.path[:0] = [str(DESK_APP), str(DESK_APP.parents[1] / "tests")]
     from desk import Desk  # noqa: WPS433
     from verifier import score  # noqa: WPS433
 

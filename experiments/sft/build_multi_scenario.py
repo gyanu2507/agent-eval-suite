@@ -17,7 +17,7 @@ APP = ROOT / "tasks" / "incident-tool-desk" / "environment" / "app"
 OUT = Path(__file__).resolve().parent / "data"
 SCEN_DIR = OUT / "multi" / "scenarios"
 
-sys.path.insert(0, str(APP))
+sys.path[:0] = [str(APP), str(APP.parents[1] / "tests")]
 from desk import Desk  # noqa: E402
 from verifier import score  # noqa: E402
 

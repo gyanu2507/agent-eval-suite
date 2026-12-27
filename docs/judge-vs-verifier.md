@@ -20,7 +20,7 @@ This judge never replays the audit or the clock.
 
 ## Verifier (artifact-backed)
 
-`environment/app/verifier.py` replays the audit on a fresh desk. It checks the config, payments health after the restart settles, evidence recomputed from the scenario, and the resolution fields.
+`tests/verifier.py` replays the audit on a fresh desk. It checks the config, payments health after the restart settles, evidence recomputed from the scenario, and the resolution fields.
 
 ## Results (checked-in fixtures)
 
@@ -40,7 +40,7 @@ Reproduce:
 python3 - <<'PY'
 from pathlib import Path
 import json, sys
-sys.path.insert(0, 'tasks/incident-tool-desk/environment/app')
+sys.path[:0] = ['tasks/incident-tool-desk/environment/app', 'tasks/incident-tool-desk/tests']
 from verifier import score
 root = Path('docs/fixtures/incident-tool-desk')
 sc = Path('tasks/incident-tool-desk/environment/app/data/scenario.json')

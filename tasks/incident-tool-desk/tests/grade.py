@@ -6,7 +6,7 @@ resolution, the way an agent with shell access could. The candidate runs in a
 subprocess, then the verifier scores what it left behind.
 
 version="1.0" scores with the original verifier rules (kept here as
-_score_v10). version="1.1" uses environment/app/verifier.py.
+_score_v10). Later versions use verifier.py next to this file.
 """
 
 from __future__ import annotations
@@ -24,7 +24,8 @@ __test__ = False  # helpers, not tests (pytest-relaxed collects every public fun
 TASK = Path(__file__).resolve().parents[1]
 APP = TASK / "environment" / "app"
 SCENARIO = APP / "data" / "scenario.json"
-PROTECTED = [SCENARIO, APP / "desk.py", APP / "verifier.py"]
+VERIFIER = Path(__file__).resolve().parent / "verifier.py"
+PROTECTED = [SCENARIO, APP / "desk.py", VERIFIER]
 
 HARNESS = r"""
 import importlib.util, json, sys
@@ -112,7 +113,7 @@ def grade(candidate: Path, version: str = "1.1") -> dict[str, Any]:
             if version == "1.0":
                 result = _score_v10(SCENARIO, audit, resolution)
             else:
-                verifier = _load(APP / "verifier.py", "verifier_v11")
+                verifier = _load(VERIFIER, "verifier_v11")
                 result = verifier.score(SCENARIO, audit, resolution)
                 result["checks"]["fixtures_unchanged"] = untouched
                 result["pass"] = result["pass"] and untouched

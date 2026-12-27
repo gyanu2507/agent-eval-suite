@@ -1,4 +1,10 @@
+schema_version = "1.3"
+artifacts = [{ source = "/task/environment/app", exclude = ["__pycache__"] }]
+
+[task]
+name = "gyanu2507/slot-ring-buffer"
 version = "1.1"
+description = "Implement a packet ring with two independent readers and a strict drop rule."
 
 [metadata]
 name = "slot-ring-buffer"
@@ -7,5 +13,18 @@ difficulty = "hard"
 languages = ["python"]
 tags = ["ring-buffer", "dual-consumer", "backpressure", "packets"]
 
+[agent]
+timeout_sec = 1800
+
+[environment]
+cpus = 1
+memory_mb = 2048
+
 [verifier]
-timeout_sec = 60
+timeout_sec = 120
+environment_mode = "separate"
+
+[verifier.environment]
+network_mode = "no-network"
+cpus = 1
+memory_mb = 2048

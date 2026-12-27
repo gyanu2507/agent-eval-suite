@@ -12,6 +12,9 @@ venv/
 tasks/*/environment/app/artifacts/
 tasks/*/environment/app/clearing_state.json
 
+# Harbor's output
+/jobs/
+
 # Kaggle kernel download dumps (canonical artifacts live under experiments/sft/runs/)
 experiments/sft/kaggle*/output*/
 experiments/sft/kaggle*/output/

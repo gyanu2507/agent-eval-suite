@@ -4,7 +4,7 @@ This is a long-horizon ops desk. Write a policy that resolves ticket `INC-2048` 
 
 ## Goal
 
-Produce:
+Produce these two files under `environment/app/`:
 
 - `artifacts/audit.jsonl`: one JSON object per tool call, in order
 - `artifacts/resolution.json`: the final resolution record

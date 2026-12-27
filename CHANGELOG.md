@@ -8,6 +8,7 @@ The four tasks now run in Harbor, so an agent can be pointed at them. Task rules
 - `tests/harbor_grade.py` applies the checks from `grade.py` to the files an agent leaves behind. Submitted code runs as `nobody` in its own process, on a copy without symlinks, and leftover processes are killed before the reward is written.
 - `scripts/harbor/check.py` grades all 42 candidates through Harbor: 4 references, 4 starters, 4 alternate solutions, 24 attacks and 6 new probes that go after the grader itself. CI runs it.
 - Known hole in `grade.py`, found while doing this: it loads ledger and ring submissions into its own process, so a submission can replace the check functions and pass. The Harbor graders reject this. The two probes named `patch_grader.py` show it.
+- The tasks are public on [Harbor's hub](https://hub.harborframework.com/tasks/gyanu2507/site-shift-meter) as `gyanu2507/<task>`, uploaded from commit `817d269`.
 - incident-tool-desk's instruction now says where `artifacts/` goes, which is where `run_desk.py` already writes it.
 
 ## 0.4.0 (2026-12-18)

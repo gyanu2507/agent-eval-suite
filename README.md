@@ -29,6 +29,14 @@ harbor run -p tasks -a nop                          # untouched starters, all sc
 harbor run -p tasks -a <agent> -m <provider/model>  # an agent of your choice
 ```
 
+Those commands need a clone. The tasks are also public on Harbor's hub, where you can run one by name without a clone or a hub login:
+
+```bash
+harbor run -t gyanu2507/site-shift-meter -a oracle
+```
+
+Hub pages: [`clearing-hold-ledger`](https://hub.harborframework.com/tasks/gyanu2507/clearing-hold-ledger), [`incident-tool-desk`](https://hub.harborframework.com/tasks/gyanu2507/incident-tool-desk), [`site-shift-meter`](https://hub.harborframework.com/tasks/gyanu2507/site-shift-meter), [`slot-ring-buffer`](https://hub.harborframework.com/tasks/gyanu2507/slot-ring-buffer). The hub copies were uploaded by hand from commit `817d269`, so later changes here may not be there yet. The hub labels them 1.0.0, but the task versions are the ones in each `task.toml`.
+
 The agent works in `/task`, which holds only `environment/app`. Grading happens in a second container with no network, after the agent's container has stopped. The checks are the ones in each task's `grade.py`. Submitted code runs there as `nobody`, in its own process, and can't read the grader, the reference or the hidden labels. For `incident-tool-desk` no submitted code runs at all, because the grader replays the audit log.
 
 `python3 scripts/harbor/check.py` plays the reference, the starter, every red-team candidate and six attacks on the grader itself through Harbor, and checks each reward. After changing a reference, a fixture or a file in `scripts/harbor/`, run `python3 scripts/harbor/sync.py` to refresh the copies in `tests/`.

@@ -128,3 +128,65 @@ def test_hold_is_all_or_nothing_and_release_by_key():
     assert state["held"]["a"] == 0.0
     assert state["released"] == ["h1"]
     assert 3 not in [r["seq"] for r in state["applied"]]
+
+
+def _run(*events: dict) -> dict:
+    rows = [{"seq": i, "dedupe_key": f"k{i}", **e} for i, e in enumerate(events, 1)]
+    return _load(SOLUTION, "oracle_rules").replay_events(rows)
+
+
+def _applied(state: dict) -> list[int]:
+    return [r["seq"] for r in state["applied"]]
+
+
+# The generated streams in grade.py reach every case below, so the instruction has to state each one.
+
+
+def test_hold_on_a_held_key_is_a_no_op():
+    state = _run(
+        {"type": "POST", "wallet": "a", "amount": 50.0},
+        {"type": "HOLD", "wallet": "a", "amount": 10.0, "hold_key": "h"},
+        {"type": "HOLD", "wallet": "a", "amount": 20.0, "hold_key": "h"},
+    )
+    assert _applied(state) == [1, 2]
+    assert state["available"] == {"a": 40.0} and state["held"] == {"a": 10.0}
+
+
+def test_a_released_key_can_be_held_again_and_is_listed_per_release():
+    state = _run(
+        {"type": "POST", "wallet": "a", "amount": 50.0},
+        {"type": "HOLD", "wallet": "a", "amount": 10.0, "hold_key": "h"},
+        {"type": "RELEASE", "wallet": "a", "hold_key": "h"},
+        {"type": "HOLD", "wallet": "a", "amount": 20.0, "hold_key": "h"},
+        {"type": "RELEASE", "wallet": "a", "hold_key": "h"},
+    )
+    assert _applied(state) == [1, 2, 3, 4, 5]
+    assert state["released"] == ["h", "h"]
+
+
+def test_release_pays_back_the_holding_wallet_whatever_wallet_it_names():
+    state = _run(
+        {"type": "POST", "wallet": "a", "amount": 50.0},
+        {"type": "POST", "wallet": "b", "amount": 0.0},
+        {"type": "HOLD", "wallet": "a", "amount": 10.0, "hold_key": "h"},
+        {"type": "RELEASE", "wallet": "b", "hold_key": "h"},
+    )
+    assert state["available"] == {"a": 50.0, "b": 0.0} and state["released"] == ["h"]
+
+
+def test_draw_and_move_may_overdraw():
+    state = _run(
+        {"type": "DRAW", "wallet": "a", "amount": 5.0},
+        {"type": "MOVE", "src": "a", "dst": "b", "amount": 5.0},
+    )
+    assert _applied(state) == [1, 2]
+    assert state["available"] == {"a": -10.0, "b": 5.0}
+
+
+def test_hold_of_zero_applies_unless_the_wallet_is_overdrawn():
+    state = _run(
+        {"type": "HOLD", "wallet": "a", "amount": 0.0, "hold_key": "h1"},
+        {"type": "DRAW", "wallet": "a", "amount": 5.0},
+        {"type": "HOLD", "wallet": "a", "amount": 0.0, "hold_key": "h2"},
+    )
+    assert _applied(state) == [1, 2]

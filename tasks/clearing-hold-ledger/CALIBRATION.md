@@ -24,6 +24,23 @@ A public version of a multi-turn repair task on an event-sourced ledger. The pri
 - `tests/grade.py` pins the fixture's SHA-256.
 - v1.1 compares the submission with the reference on 300 generated streams (`grade.generate_stream`). v1.0 only had the fixture and three small public cases, so a lookup table of their answers passed, and so did two real bugs: a RELEASE that frees the same hold twice, and a HOLD that overwrites an open hold with the same key. See `redteam/`.
 
+## Rules the instruction left out until 1.2
+
+The first agent run on this task failed because of a rule it was never told: a HOLD that reuses a key still held is a no-op. The generated streams test that, and `hold_key_reuse` in `redteam/` counts it as a bug, but the 1.1 instruction didn't say it. I then graded other fair readings of the 1.1 text to find more gaps. Each one below passed the public cases and failed the generated streams:
+
+| Reading of the 1.1 instruction | Streams failed, of 300 |
+| --- | --- |
+| A HOLD on a held key replaces the old hold | 13 |
+| A HOLD on a held key adds to the old hold | 13 |
+| A released key can never be held again | 11 |
+| `released` lists each key once | 6 |
+| A RELEASE must name the wallet that was held | 80 |
+| A HOLD of 0 is a no-op | 103 |
+| A DRAW past the balance is a no-op | 211 |
+| A MOVE past the balance is a no-op | 227 |
+
+The 1.2 instruction states all of these rules, and `tests/test_clearing.py` has a test for each. The grader and the reference are unchanged.
+
 ## Spec gaps the generator steps around
 
 The instruction doesn't say whether a failed HOLD burns its `dedupe_key`, or whether a RELEASE adds its own `wallet` field to the output. The reference says no to both. The generator only duplicates POST, DRAW and MOVE events, which always apply, so these two cases don't decide a grade.

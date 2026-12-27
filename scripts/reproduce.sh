@@ -5,8 +5,11 @@ cd "$(dirname "$0")/.."
 
 for t in site-shift-meter clearing-hold-ledger slot-ring-buffer incident-tool-desk; do
   echo "== tests: $t"
-  python3 -m pytest -q -p no:randomly "tasks/$t/tests"
+  python3 -m pytest -q -p no:randomly -p no:relaxed "tasks/$t/tests"
 done
+
+echo "== harbor graders, without Docker"
+python3 -m pytest -q -p no:randomly -p no:relaxed scripts/harbor/test_harbor.py
 
 echo "== site-shift-meter oracle report"
 python3 tasks/site-shift-meter/solution/train_and_eval.py

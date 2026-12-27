@@ -31,3 +31,18 @@ jobs:
             echo "::error::reproduce.sh changed committed outputs. Rerun it locally and commit the result."
             exit 1
           fi
+
+  harbor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install Harbor
+        run: python -m pip install harbor==0.31.0
+      - name: Lint the tasks
+        run: harbor lint tasks/*
+      - name: Grade every candidate in Docker
+        run: python scripts/harbor/check.py

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 (2026-12-28)
 
 The four tasks now run in Harbor, so an agent can be pointed at them. The first agent runs found rules missing from two instructions, and both tasks move to 1.2. No check and no red-team result changes.
 
@@ -10,7 +10,9 @@ The four tasks now run in Harbor, so an agent can be pointed at them. The first 
 - Known hole in `grade.py`, found while doing this: it loads ledger and ring submissions into its own process, so a submission can replace the check functions and pass. The Harbor graders reject this. The two probes named `patch_grader.py` show it.
 - The tasks are public on [Harbor's hub](https://hub.harborframework.com/tasks/gyanu2507/site-shift-meter) as `gyanu2507/<task>`, uploaded from commit `03bf78c`.
 - clearing-hold-ledger 1.2: the instruction now states rules that the generated streams test and 1.1 left out, such as a HOLD on a key that is still held being a no-op. The first agent run failed on that one. The red team had counted breaking it as a bug (`hold_key_reuse`), though the instruction never ruled it out. Reference and grader are unchanged. The task's CALIBRATION.md lists every reading that lost points.
-- Paper: a dated correction says the instruction had no rule for that attack, which the paper had listed as a "real bug". The counts are unchanged. The first report's erratum says the same.
+- Paper: now describes this release. It adds a section on the first agent runs, a lesson about grading fair readings of an instruction, and the known hole in `grade.py`. It also corrects the 0.4.0 text, which called `hold_key_reuse` a "real bug" without saying that the instruction had no rule for it. The first report's erratum says the same. The attack counts are unchanged.
+- `docs/agent-runs.json` has the result of each of the 16 agent attempts.
+- `CITATION.cff` had an `institution` field in the wrong format, so it failed validation. It passes now.
 - incident-tool-desk 1.2: `verifier.py` moves from the agent's folder to `tests/`, because the first agent to run the task read it before writing its policy. The instruction states the rules only that file had shown. The checks are unchanged.
 - All four tasks are now labelled `easy` in `task.toml`. Three were labelled `hard` and one `medium` before any agent had played them. Codex with `gpt-6.1-sol` then passed all 12 attempts on the fixed versions, in under two minutes each.
 - incident-tool-desk's instruction now says where `artifacts/` goes, which is where `run_desk.py` already writes it.

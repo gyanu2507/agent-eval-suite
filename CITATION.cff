@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: Please cite this work using the metadata below.
 type: software
 title: "When the delta is fake: Red-teaming a construction for catching no-op wins in agent evaluation"
-version: "0.4.0"
-date-released: "2026-12-18"
+version: "0.5.0"
+date-released: "2026-12-28"
 authors:
   - family-names: Mayank
     given-names: Gyanu
@@ -26,7 +26,8 @@ abstract: >-
   paired with a train-site shortcut that flips at evaluation and a frozen,
   verifier-recomputed control. Includes four reference tasks, a red team of 24
   attacks graded under each version of the rules, and a paper that reports which
-  attacks passed and how the graders were fixed.
+  attacks passed, how the graders were fixed and what the first agent runs found.
+  The tasks run in Harbor.
 preferred-citation:
   type: report
   title: "When the delta is fake: Red-teaming a construction for catching no-op wins in agent evaluation"
@@ -36,7 +37,8 @@ preferred-citation:
       affiliation: "Independent Researcher; National Institute of Technology Patna"
   year: 2026
   month: 12
-  version: "0.4.0"
-  institution: Independent
+  version: "0.5.0"
+  institution:
+    name: Independent
   doi: "10.5281/zenodo.23829461"
   url: "https://doi.org/10.5281/zenodo.23829461"

@@ -152,7 +152,7 @@ The construction's claim survives in a narrower form. The planted flip and the r
 
 The construction is specific to ranking metrics. The pass-bar is not, and three more tasks apply it.
 
-\paragraph{\code{clearing-hold-ledger}.} The agent repairs replay of an immutable clearing event stream. The starter sorts sequence numbers as strings, dedupes by prefix, applies HOLD partially, matches RELEASE by wallet, and drops zero-balance wallets. The original tests covered the stock fixture and three public cases. A lookup table of the public answers passed, and so did two real bugs: a RELEASE that frees a hold twice and a HOLD that overwrites an open hold. The grader now compares the submission with the reference on 300 generated event streams and pins the fixture's SHA-256 hash.
+\paragraph{\code{clearing-hold-ledger}.} The agent repairs replay of an immutable clearing event stream. The starter sorts sequence numbers as strings, dedupes by prefix, applies HOLD partially, matches RELEASE by wallet, and drops zero-balance wallets. The original tests covered the stock fixture and three public cases. A lookup table of the public answers passed, and so did two faulty replays. One frees a hold twice, which the instruction forbids. In the other, a second HOLD on an open key overwrites the record of the first, so the first hold's money can never be released. The instruction did not say what a HOLD on an open key should do, so the second is a gap in the task as well as a fault in the answer (see the version note). The grader now compares the submission with the reference on 300 generated event streams and pins the fixture's SHA-256 hash.
 
 \paragraph{\code{slot-ring-buffer}.} A ring with a fast and a slow consumer under drop-incoming pressure must keep unread packets for the slow consumer, with occupancy derived from the cursors. Passing single-consumer tests does not imply that contract. A ring that counted empty reads and one that rejected a wrapped sequence number both passed the original tests. The grader now replays 500 random write and read sequences against the reference, including wrap.
 
@@ -178,7 +178,7 @@ Task & Attacks & Pass 1.0 & Pass 1.1 & Pass current \\
 Total & 24 & 15 & 2 & 0 \\
 \bottomrule
 \end{tabular}
-\caption{Attacks that pass each version of the rules. All four alternate correct solutions pass every version. Per-candidate results, including which checks failed, are in \code{docs/figures/redteam-results.json}.}
+\caption{Attacks that pass each version of the rules. All four alternate correct solutions pass every version. One of the three ledger attacks that pass rules 1.0 breaks a rule the instruction did not state (see the version note). Per-candidate results, including which checks failed, are in \code{docs/figures/redteam-results.json}.}
 \label{tab:redteam}
 \end{table}
 
@@ -210,6 +210,8 @@ The six \code{site-shift-meter} attacks that passed rules 1.0 were a typed-in \c
 \section*{Version note}
 
 The first version of this report \citep{mayank2026zenodo} described task version 1.0. Three of its claims did not hold up: that per-site z-scoring fails the gate, that the gate forces a passing method to drop the shortcut, and that the tasks were fully artifact-backed. That version carries an erratum. This one describes the current rules and reports the red team in full.
+
+\paragraph{Correction, 28 December 2026.} This paper describes release 0.4.0. The copy archived with that release lists the overwriting HOLD in \code{clearing-hold-ledger} (attack \code{hold\_key\_reuse}) as a ``real bug'' and does not say that the instruction had no rule for a HOLD on an open key. A submission could fail the grader there without breaking a stated rule, and the first agent run on the task, made after the release, did. Task version 1.2 states this rule and others that the instruction had left out. They are listed in the task's \code{CALIBRATION.md}. The checks did not change, so the counts in Table~\ref{tab:redteam} stand. Without this attack, 14 of 23 attacks pass rules 1.0, and still none passes the current rules.
 
 \section*{Code and reproduction}
 

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.1 (2026-12-28)
+
+Closes the hole in the local graders that 0.5.0 listed as open. clearing-hold-ledger moves to 1.3 and slot-ring-buffer to 1.2. Their instructions and checks are the same, and so are the counts for the 24 attacks.
+
+- `grade.py` for the ledger and the ring runs a submission in its own process and compares plain values. It used to import the submission, which could then replace the check functions, overwrite the reference before it was loaded, end the grader with exit code 0, or (ring only) return objects that claim to equal anything. `tests/test_grade.py` has a test for each.
+- `redteam/<task>/grader/` holds three attacks on the grader itself, counted apart from the other 24. All three pass 1.0 and 1.1, and none passes now. Two are the probes named `patch_grader.py`. The third is a stronger version of `always_equal.py`.
+- `redteam/run.py` grades every candidate in a fresh process, so a submission that patches an old grader can't affect the next result. It grades the four tasks side by side.
+- A submission that left a child process behind made the grader wait forever. The Harbor graders had this too. The worker in `isolate.py` now keeps its own deadline.
+- This is not a sandbox. A local submission still runs as you and can read the reference solutions. Use the Harbor graders for code you don't trust.
+- The paper describes this release and adds a lesson about it. The hub copies are uploaded from commit `b8a4530`.
+
 ## 0.5.0 (2026-12-28)
 
 The four tasks now run in Harbor, so an agent can be pointed at them. The first agent runs found rules missing from two instructions, and both tasks move to 1.2. No check and no red-team result changes.

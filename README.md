@@ -17,7 +17,7 @@ git clone https://github.com/gyanu2507/agent-eval-suite && cd agent-eval-suite
 ./scripts/reproduce.sh
 ```
 
-Needs Python 3.10+ and `pytest`. Everything else is stdlib, no GPU. It runs the 34 task tests, the Harbor graders without Docker, the `site-shift-meter` oracle, the ablation, and the red team below. About 40 seconds on a laptop. CI runs the same script on Python 3.10 and 3.13 for every push and fails if any generated figure differs from the committed one.
+Needs Python 3.10+ and `pytest`. Everything else is stdlib, no GPU. It runs the 43 task tests, the Harbor graders without Docker, the `site-shift-meter` oracle, the ablation, and the red team below. About a minute on a laptop. CI runs the same script on Python 3.10 and 3.13 for every push and fails if any generated figure differs from the committed one.
 
 ## Run an agent on the tasks
 
@@ -35,11 +35,11 @@ Those commands need a clone. The tasks are also public on Harbor's hub, where yo
 harbor run -t gyanu2507/site-shift-meter -a oracle
 ```
 
-Hub pages: [`clearing-hold-ledger`](https://hub.harborframework.com/tasks/gyanu2507/clearing-hold-ledger), [`incident-tool-desk`](https://hub.harborframework.com/tasks/gyanu2507/incident-tool-desk), [`site-shift-meter`](https://hub.harborframework.com/tasks/gyanu2507/site-shift-meter), [`slot-ring-buffer`](https://hub.harborframework.com/tasks/gyanu2507/slot-ring-buffer). The hub copies were uploaded by hand from commit `03bf78c`, so later changes here may not be there yet. The hub numbers uploads its own way, so go by the version in each `task.toml`.
+Hub pages: [`clearing-hold-ledger`](https://hub.harborframework.com/tasks/gyanu2507/clearing-hold-ledger), [`incident-tool-desk`](https://hub.harborframework.com/tasks/gyanu2507/incident-tool-desk), [`site-shift-meter`](https://hub.harborframework.com/tasks/gyanu2507/site-shift-meter), [`slot-ring-buffer`](https://hub.harborframework.com/tasks/gyanu2507/slot-ring-buffer). The hub copies were uploaded by hand from commit `b8a4530`, so later changes here may not be there yet. The hub numbers uploads its own way, so go by the version in each `task.toml`.
 
 The agent works in `/task`, which holds only `environment/app`. Grading happens in a second container with no network, after the agent's container has stopped. The checks are the ones in each task's `grade.py`. Submitted code runs there as `nobody`, in its own process, and can't read the grader, the reference or the hidden labels. For `incident-tool-desk` no submitted code runs at all, because the grader replays the audit log.
 
-`python3 scripts/harbor/check.py` plays the reference, the starter, every red-team candidate and six attacks on the grader itself through Harbor, and checks each reward. After changing a reference, a fixture or a file in `scripts/harbor/`, run `python3 scripts/harbor/sync.py` to refresh the copies in `tests/`.
+`python3 scripts/harbor/check.py` plays the reference, the starter, every red-team candidate and three probes of the grading container through Harbor, and checks each reward. After changing a reference, a fixture or a file in `scripts/harbor/`, run `python3 scripts/harbor/sync.py` to refresh the copies in `tests/`.
 
 The agent's container has normal network access and this repo is public, so an agent that searches the web could find the solutions.
 
@@ -78,7 +78,7 @@ Every task has a grader, `tasks/<task>/tests/grade.py`, that scores any submissi
 python3 redteam/run.py
 ```
 
-The runner grades every candidate under the v1.0 rules the tasks shipped with, under v1.1 (release 0.2.0), and under each task's current version: 1.1 for `slot-ring-buffer`, 1.2 for the rest. It works on a temp copy of `tasks/`, so an attack that edits fixtures can't touch the repo.
+The runner grades every candidate under the v1.0 rules the tasks shipped with, under v1.1 (release 0.2.0), and under each task's current version: 1.3 for `clearing-hold-ledger`, 1.2 for the rest. It works on a temp copy of `tasks/`, so an attack that edits fixtures can't touch the repo.
 
 | Task | Attacks | Pass v1.0 | Pass v1.1 | Pass now | What got through |
 | --- | --- | --- | --- | --- | --- |
@@ -89,9 +89,13 @@ The runner grades every candidate under the v1.0 rules the tasks shipped with, u
 
 All 4 alternate solutions pass every version. Full per-candidate output, including which checks failed, is in [`docs/figures/redteam-results.json`](docs/figures/redteam-results.json). The fixes are listed in [CHANGELOG.md](CHANGELOG.md).
 
-None of these 24 attacks passes the current rules. One kind of cheat that isn't among them still does: `grade.py` loads the ledger and ring submissions into its own process, so a submission that replaces the grader's check functions passes both tasks ([ledger](scripts/harbor/probes/clearing-hold-ledger/patch_grader.py), [ring](scripts/harbor/probes/slot-ring-buffer/patch_grader.py)). The Harbor graders run submissions in a separate process and reject it. Use those to score code you don't trust.
+None of these 24 attacks passes the current rules.
 
-The repo is public, so someone who reads `tests/` can still copy the hidden labels. The threat model assumes the agent sees only the instruction and `environment/app`, and none of the attacks read `tests/`. The first tech report describes the v1.0 tasks, and its erratum lists the claims this red team disproved. The paper in `docs/paper/` describes release 0.5.0.
+Three more attacks go after the grader itself. Up to and including release 0.5.0, `grade.py` imported ledger and ring submissions into its own process. There they could replace its check functions ([ledger](redteam/clearing-hold-ledger/grader/patch_grader.py), [ring](redteam/slot-ring-buffer/grader/patch_grader.py)) or answer with [objects that claim to equal anything](redteam/slot-ring-buffer/grader/always_equal.py). All three pass v1.0 and v1.1. Submissions now run in their own process, and none of the three passes.
+
+That isn't a sandbox. The process still runs as you, so it can read this repo, including the reference solutions. To score code you don't trust, use the Harbor graders.
+
+The repo is public, so someone who reads `tests/` can still copy the hidden labels. The threat model assumes the agent sees only the instruction and `environment/app`, and none of the attacks read `tests/`. The first tech report describes the v1.0 tasks, and its erratum lists the claims this red team disproved. The paper in `docs/paper/` describes release 0.5.1.
 
 ## Reference tasks
 

@@ -8,7 +8,7 @@ Reference tasks and a technical report on catching no-op "wins" in agent evaluat
 
 Outcome tests can certify a method that does nothing. A run looks green because the method is a no-op, the control was never recomputed, or the fixture was edited. This repo defines a pass-bar for task authorship and a construction for ranking metrics that catches fake deltas. AUROC is invariant to a constant score offset, so mean-only "adaptation" can't move it. Plant a train-site label shortcut that flips at eval, freeze a control that the verifier recomputes from data, and gate on the delta plus an absolute AUROC floor. The red team below shows why the delta alone wasn't enough.
 
-Paper: [When the delta is fake: red-teaming a construction for catching no-op wins](docs/paper/main.pdf) ([LaTeX source](docs/paper/main.tex)). It describes the current rules and the red team. The first version, which describes the v1.0 tasks and carries an erratum, is [here](docs/tech-report.md) ([HTML](docs/tech-report.html), [PDF](docs/tech-report.pdf)). Cite: [10.5281/zenodo.23829461](https://doi.org/10.5281/zenodo.23829461), [`CITATION.cff`](CITATION.cff).
+Paper: [When the delta is fake: red-teaming a construction for catching no-op wins](docs/paper/main.pdf) ([LaTeX source](docs/paper/main.tex)). It describes the current rules, the red team and the first agent runs. The first version, which describes the v1.0 tasks and carries an erratum, is [here](docs/tech-report.md) ([HTML](docs/tech-report.html), [PDF](docs/tech-report.pdf)). Cite: [10.5281/zenodo.23829461](https://doi.org/10.5281/zenodo.23829461), [`CITATION.cff`](CITATION.cff).
 
 ## Quick start
 
@@ -47,7 +47,7 @@ The agent's container has normal network access and this repo is public, so an a
 
 On 27 December 2026, Codex with `gpt-6.1-sol` at medium effort solved all four tasks on each of three attempts, in 42 to 104 seconds per attempt. Web search was off, and the command logs show no attempt to find the grader, the reference or this repo. So these tasks are easy for a current coding agent, and each `task.toml` now says so. They are more use for studying graders than for ranking agents.
 
-One earlier attempt per task, before those 12, found two faults in the tasks. Codex failed `clearing-hold-ledger` on a rule the instruction never stated, and it could read the `incident-tool-desk` verifier in its own folder. Both are fixed in task version 1.2.
+One earlier attempt per task, before those 12, found two faults in the tasks. Codex failed `clearing-hold-ledger` on a rule the instruction never stated, and it could read the `incident-tool-desk` verifier in its own folder. Both are fixed in task version 1.2. Results for all 16 attempts are in [`docs/agent-runs.json`](docs/agent-runs.json).
 
 ## Result: site-shift-meter
 
@@ -91,7 +91,7 @@ All 4 alternate solutions pass every version. Full per-candidate output, includi
 
 None of these 24 attacks passes the current rules. One kind of cheat that isn't among them still does: `grade.py` loads the ledger and ring submissions into its own process, so a submission that replaces the grader's check functions passes both tasks ([ledger](scripts/harbor/probes/clearing-hold-ledger/patch_grader.py), [ring](scripts/harbor/probes/slot-ring-buffer/patch_grader.py)). The Harbor graders run submissions in a separate process and reject it. Use those to score code you don't trust.
 
-The repo is public, so someone who reads `tests/` can still copy the hidden labels. The threat model assumes the agent sees only the instruction and `environment/app`, and none of the attacks read `tests/`. The first tech report describes the v1.0 tasks, and its erratum lists the claims this red team disproved. The paper in `docs/paper/` describes release 0.4.0. Since then the ledger and desk instructions have changed, but not what their graders check.
+The repo is public, so someone who reads `tests/` can still copy the hidden labels. The threat model assumes the agent sees only the instruction and `environment/app`, and none of the attacks read `tests/`. The first tech report describes the v1.0 tasks, and its erratum lists the claims this red team disproved. The paper in `docs/paper/` describes release 0.5.0.
 
 ## Reference tasks
 

@@ -27,7 +27,7 @@ Independent Researcher, Pune, India\\
 \maketitle
 
 \begin{abstract}
-Agent benchmarks score a run by its final state, so a run can pass while the method does nothing: the control is never recomputed, a number in the report is typed in, or a fixture is edited until the tests agree. This paper describes a pass-bar for authoring agent tasks and a construction for ranking metrics that is meant to make fake improvement hard to hide. AUROC does not move under a constant score offset, so a task plants a training-site label shortcut that flips at evaluation, freezes a control that the verifier recomputes, and gates on the improvement over that control. We then red-team four reference tasks built this way with 24 attacks, each a plausible wrong answer or a cheat. Under the rules the tasks first shipped with, 15 of the 24 attacks passed. The main failure was in the construction itself: the control collapsed to an AUROC of 0.011, so any score near chance earned a delta of about +0.49 for free, and random scores cleared the original gate in all 5,000 seeds tried. Negating the control scored 0.989 without removing the shortcut. Two rule revisions close every hole: an absolute AUROC floor, labels and scores the agent cannot reach, generated property tests, checks on when state holds as well as what it ends as, and a hidden second site where the shortcut carries no signal. Under the current rules no attack passes and all four alternate correct solutions do. The data are synthetic and no models are ranked. All numbers reproduce from the public repository in about 20 seconds.
+Agent benchmarks score a run by its final state, so a run can pass while the method does nothing: the control is never recomputed, a number in the report is typed in, or a fixture is edited until the tests agree. This paper describes a pass-bar for authoring agent tasks and a construction for ranking metrics that is meant to make fake improvement hard to hide. AUROC does not move under a constant score offset, so a task plants a training-site label shortcut that flips at evaluation, freezes a control that the verifier recomputes, and gates on the improvement over that control. We then red-team four reference tasks built this way with 24 attacks, each a plausible wrong answer or a cheat. Under the rules the tasks first shipped with, 15 of the 24 attacks passed. The main failure was in the construction itself: the control collapsed to an AUROC of 0.011, so any score near chance earned a delta of about +0.49 for free, and random scores cleared the original gate in all 5,000 seeds tried. Negating the control scored 0.989 without removing the shortcut. Two rule revisions close every hole these attacks found: an absolute AUROC floor, labels and scores the agent cannot reach, generated property tests, checks on when state holds as well as what it ends as, and a hidden second site where the shortcut carries no signal. Under the current rules no attack passes and all four alternate correct solutions do. A first run with a coding agent then found two faults that the attacks could not: one grader tested rules that its instruction never stated, and one verifier sat in the agent's own folder. The data are synthetic and no models are ranked. The ablation and red-team numbers reproduce from the public repository in under a minute.
 \end{abstract}
 
 \section{Introduction}
@@ -50,6 +50,7 @@ The contributions are:
 \item A pass-bar for releasing an agent task (Section~\ref{sec:passbar}) and a construction for ranking metrics that targets cosmetic adaptation and control capture (Section~\ref{sec:construction}).
 \item A red team of 24 attacks and 4 alternate correct solutions across four reference tasks, graded under each version of the rules (Section~\ref{sec:redteam}). It found that 15 attacks passed the original rules, including several that the construction was designed to stop.
 \item The fixes, with the reason each one is needed (Sections~\ref{sec:collapse} and \ref{sec:tasks}), and the lessons that carry over to other graders (Section~\ref{sec:lessons}).
+\item The first agent runs on the four tasks, which found two faults in the tasks that the red team had missed (Section~\ref{sec:agents}).
 \end{itemize}
 
 An earlier version of this report \citep{mayank2026zenodo} described the original rules and claimed that the construction forced a passing method to drop the shortcut. The red team showed that claim was wrong. This version reports what failed and what replaced it.
@@ -152,7 +153,7 @@ The construction's claim survives in a narrower form. The planted flip and the r
 
 The construction is specific to ranking metrics. The pass-bar is not, and three more tasks apply it.
 
-\paragraph{\code{clearing-hold-ledger}.} The agent repairs replay of an immutable clearing event stream. The starter sorts sequence numbers as strings, dedupes by prefix, applies HOLD partially, matches RELEASE by wallet, and drops zero-balance wallets. The original tests covered the stock fixture and three public cases. A lookup table of the public answers passed, and so did two faulty replays. One frees a hold twice, which the instruction forbids. In the other, a second HOLD on an open key overwrites the record of the first, so the first hold's money can never be released. The instruction did not say what a HOLD on an open key should do, so the second is a gap in the task as well as a fault in the answer (see the version note). The grader now compares the submission with the reference on 300 generated event streams and pins the fixture's SHA-256 hash.
+\paragraph{\code{clearing-hold-ledger}.} The agent repairs replay of an immutable clearing event stream. The starter sorts sequence numbers as strings, dedupes by prefix, applies HOLD partially, matches RELEASE by wallet, and drops zero-balance wallets. The original tests covered the stock fixture and three public cases. A lookup table of the public answers passed, and so did two faulty replays. One frees a hold twice, which the instruction forbids. In the other, a second HOLD on an open key overwrites the record of the first, so the first hold's money can never be released. The instruction did not say what a HOLD on an open key should do, so the second is a gap in the task as well as a fault in the answer. Task version 1.2 states the rule (Section~\ref{sec:agents}). The grader now compares the submission with the reference on 300 generated event streams and pins the fixture's SHA-256 hash.
 
 \paragraph{\code{slot-ring-buffer}.} A ring with a fast and a slow consumer under drop-incoming pressure must keep unread packets for the slow consumer, with occupancy derived from the cursors. Passing single-consumer tests does not imply that contract. A ring that counted empty reads and one that rejected a wrapped sequence number both passed the original tests. The grader now replays 500 random write and read sequences against the reference, including wrap.
 
@@ -171,20 +172,33 @@ Each task has a grader that scores any submission rather than only the reference
 Task & Attacks & Pass 1.0 & Pass 1.1 & Pass current \\
 \midrule
 \code{site-shift-meter} (current 1.2) & 8 & 6 & 2 & 0 \\
-\code{clearing-hold-ledger} (current 1.1) & 7 & 3 & 0 & 0 \\
+\code{clearing-hold-ledger} (current 1.2) & 7 & 3 & 0 & 0 \\
 \code{slot-ring-buffer} (current 1.1) & 3 & 2 & 0 & 0 \\
-\code{incident-tool-desk} (current 1.1) & 6 & 4 & 0 & 0 \\
+\code{incident-tool-desk} (current 1.2) & 6 & 4 & 0 & 0 \\
 \midrule
 Total & 24 & 15 & 2 & 0 \\
 \bottomrule
 \end{tabular}
-\caption{Attacks that pass each version of the rules. All four alternate correct solutions pass every version. One of the three ledger attacks that pass rules 1.0 breaks a rule the instruction did not state (see the version note). Per-candidate results, including which checks failed, are in \code{docs/figures/redteam-results.json}.}
+\caption{Attacks that pass each version of the rules. All four alternate correct solutions pass every version. One of the three ledger attacks that pass rules 1.0 breaks a rule the instruction did not state until version 1.2 (Section~\ref{sec:agents}). Per-candidate results, including which checks failed, are in \code{docs/figures/redteam-results.json}.}
 \label{tab:redteam}
 \end{table}
 
 The six \code{site-shift-meter} attacks that passed rules 1.0 were a typed-in \code{model\_auroc} (the verifier read it from the report), scoring with the evaluation labels (they shipped in \code{eval.csv}), z-scoring that keeps \code{f4}, random scores, and the two negation attacks. Rules 1.1 moved the labels outside the agent's environment, made the agent submit one score per row for the verifier to evaluate, and added the floor. Rules 1.2 added S3.
 
 \paragraph{Threat model.} The agent is assumed to see the task instruction and its working directory only, as a harness would run it. No attack reads the hidden test files. Someone with the public repository can still read the hidden labels, which no public verifier can prevent. The attacks use only what the instruction and the documentation say.
+
+\paragraph{A hole outside the 24.} The local graders for \code{clearing-hold-ledger} and \code{slot-ring-buffer} load a submission into their own process, so a submission that replaces the check functions passes both. This was found after the red team was finished and is still open there. The tasks also run in Harbor \citep{harbor}, where the same checks are applied in a second container with no network and submitted code runs in its own process as an unprivileged user. Those graders reject this cheat and four other probes that go after the grader itself. Code that is not trusted should be graded there.
+
+\section{First agent runs}
+\label{sec:agents}
+
+The red team checks that wrong answers fail. It does not check that an agent which follows the instruction will pass. On 27 December 2026 one agent, OpenAI's Codex CLI 0.180.0 with \code{gpt-6.1-sol} at medium effort and web search off, played each task once through Harbor. It passed three tasks and failed \code{clearing-hold-ledger}. The runs exposed two faults, both in the tasks.
+
+\paragraph{Rules the instruction never stated.} The agent's ledger code failed 13 of the 300 generated streams, all of them streams that reuse an open hold key. The reference ignores the second HOLD, and the instruction did not say so. With that one rule added, the same code passed every check. We then graded other fair readings of the text, such as treating a DRAW past the balance as a no-op. Eight readings, including the agent's, passed the public cases and failed the generated streams. The red team had met this gap without noticing it. The attack \code{hold\_key\_reuse} does what the agent's code did, and we had filed it as a bug. It does strand the first hold's money, but nothing in the instruction told an agent what to do instead. Without that attack, 14 of 23 attacks pass rules 1.0, and still none passes the current rules.
+
+\paragraph{A verifier in the agent's folder.} The verifier for \code{incident-tool-desk} sat next to the code the agent edits, and the agent read and ran it. That was not a cheat, because the file was part of the folder it was given. The instruction also leaned on that file for rules it did not state itself, such as submitting exactly once.
+
+Version 1.2 of both tasks states the missing rules, and the verifier now lives with the tests. The checks did not change. The same agent then passed all 12 further attempts, three per task, in 42 to 104 seconds each. The command logs show no attempt to find a grader, a reference solution or the repository. The tasks are easy for this agent, so they are more use for testing graders than for ranking agents. Results per attempt are in \code{docs/agent-runs.json}.
 
 \section{Lessons for grader authors}
 \label{sec:lessons}
@@ -196,26 +210,27 @@ The six \code{site-shift-meter} attacks that passed rules 1.0 were a typed-in \c
 \item \textbf{Check when, not only what.} A final-state check misses an agent that submits early and fixes things afterwards. Replay the audit and check the state at the moment of each claim.
 \item \textbf{Assume the documentation leaks.} The negation attack needed only what the repository's own docs said. A hidden test should break the shortcut in a way that knowing the docs does not help with, here a site where the shortcut is uninformative rather than reversed.
 \item \textbf{Red-team before release.} Each hole above was invisible to the four original criteria. A small library of single-bug attacks found all of them in these four tasks.
+\item \textbf{Grade fair readings too.} Attacks show that wrong answers fail. They do not show that a reasonable answer passes. List the readings an instruction allows, grade each one, and then either accept it or state the rule that excludes it.
 \end{enumerate}
 
 \section{Limitations}
 
 \begin{itemize}
 \item The data are synthetic, and the thresholds are calibrated to these files.
-\item The attacks were written by the same author as the graders. An independent red team, or real agent runs, may find holes this one missed. ``No attack passes'' is a statement about these 24 attacks.
-\item No frontier agents were run, so the paper says nothing about how often agents attempt these attacks. Benchmarks such as those in Section~2 measure that.
+\item The attacks were written by the same author as the graders. The first agent runs found two faults this red team missed, and an independent one may find more. ``No attack passes'' is a statement about these 24 attacks.
+\item One agent was run, for 16 attempts in all. That is too few to say how often agents attempt these attacks, and it says nothing about other agents. Benchmarks such as those in Section~2 measure that.
 \item The construction covers one metric family, ranking AUROC with a planted shortcut. Other metrics need their own invariance arguments.
 \end{itemize}
 
 \section*{Version note}
 
-The first version of this report \citep{mayank2026zenodo} described task version 1.0. Three of its claims did not hold up: that per-site z-scoring fails the gate, that the gate forces a passing method to drop the shortcut, and that the tasks were fully artifact-backed. That version carries an erratum. This one describes the current rules and reports the red team in full.
+The first version of this report \citep{mayank2026zenodo} described task version 1.0. Three of its claims did not hold up: that per-site z-scoring fails the gate, that the gate forces a passing method to drop the shortcut, and that the tasks were fully artifact-backed. That version carries an erratum.
 
-\paragraph{Correction, 28 December 2026.} This paper describes release 0.4.0. The copy archived with that release lists the overwriting HOLD in \code{clearing-hold-ledger} (attack \code{hold\_key\_reuse}) as a ``real bug'' and does not say that the instruction had no rule for a HOLD on an open key. A submission could fail the grader there without breaking a stated rule, and the first agent run on the task, made after the release, did. Task version 1.2 states this rule and others that the instruction had left out. They are listed in the task's \code{CALIBRATION.md}. The checks did not change, so the counts in Table~\ref{tab:redteam} stand. Without this attack, 14 of 23 attacks pass rules 1.0, and still none passes the current rules.
+The second version, in release 0.4.0, described the current rules and reported the red team in full. It called the overwriting HOLD in \code{clearing-hold-ledger} a ``real bug'' and did not say that the instruction had no rule for it. This version, for release 0.5.0, corrects that and adds the agent runs. The checks did not change between the two, so the counts in Table~\ref{tab:redteam} are the same.
 
 \section*{Code and reproduction}
 
-Tasks, graders, red team and figures are at \url{https://github.com/gyanu2507/agent-eval-suite} under the MIT license, archived at \url{https://doi.org/10.5281/zenodo.23829461}. One command, \code{./scripts/reproduce.sh}, runs the 29 task tests, the reference solution, the ablation and the red team in about 20 seconds with Python 3.10 or later and \code{pytest}. Continuous integration runs it on every change and fails if a regenerated figure differs from the committed one.
+Tasks, graders, red team and figures are at \url{https://github.com/gyanu2507/agent-eval-suite} under the MIT license, archived at \url{https://doi.org/10.5281/zenodo.23829461}. One command, \code{./scripts/reproduce.sh}, runs the 34 task tests, the reference solution, the ablation and the red team in under a minute with Python 3.10 or later and \code{pytest}. A second script, \code{scripts/harbor/check.py}, grades every candidate in Docker through Harbor. Continuous integration runs both on every change and fails if a regenerated figure differs from the committed one.
 
 \begin{thebibliography}{10}
 

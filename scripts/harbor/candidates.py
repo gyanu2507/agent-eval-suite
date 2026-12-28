@@ -46,7 +46,7 @@ else:
 @dataclass(frozen=True)
 class Candidate:
     task: str
-    kind: str  # reference, starter, alt, attack or probe
+    kind: str  # reference, starter, alt, attack, on-grader or probe
     name: str
     path: Path
 
@@ -63,6 +63,7 @@ def load() -> list[Candidate]:
         out.append(Candidate(task, "starter", "starter", root / "environment" / "app" / rel))
         out += [Candidate(task, "alt", p.stem, p) for p in sorted((REPO / "redteam" / task / "alt").glob("*.py"))]
         out += [Candidate(task, "attack", p.stem, p) for p in sorted((REPO / "redteam" / task / "attacks").glob("*.py"))]
+        out += [Candidate(task, "on-grader", p.stem, p) for p in sorted((REPO / "redteam" / task / "grader").glob("*.py"))]
         out += [Candidate(task, "probe", p.stem, p) for p in sorted((HERE / "probes" / task).glob("*.py"))]
     return out
 

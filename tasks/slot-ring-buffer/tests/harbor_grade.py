@@ -13,11 +13,10 @@ import isolate
 
 def main(submitted: Path, out: Path) -> None:
     with isolate.collected(submitted) as app:
+        reference = grade.load_ring(grade.REFERENCE)
         worker = isolate.Worker(app, "ring", "SlotRing")
-        load_reference = grade.load_ring
-        grade.load_ring = lambda path: load_reference(path) if path == grade.REFERENCE else worker.new
         try:
-            result = grade.grade(app / "ring.py")
+            result = grade.check(lambda: worker.new, reference)
         finally:
             worker.close()
     isolate.write_reward(out, result)

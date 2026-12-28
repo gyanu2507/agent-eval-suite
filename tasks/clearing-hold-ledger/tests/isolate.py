@@ -5,6 +5,9 @@ grader. The submitted code still has to run there. This module runs it as
 `nobody` in a separate process, with the grader's files readable only by root,
 and passes plain values back over a pipe.
 
+grade.py uses the same worker outside a container. There the submission has
+its own process but still runs as you, so it can read and write your files.
+
 The original is scripts/harbor/isolate.py. sync.py copies it into every task's
 tests/ folder, because Harbor builds each grading image from that folder alone.
 """
@@ -16,13 +19,13 @@ import contextlib
 import json
 import os
 import pwd
+import select
 import shutil
 import signal
 import stat
 import subprocess
 import sys
 import tempfile
-import threading
 import time
 from collections.abc import Iterator
 from pathlib import Path
@@ -150,20 +153,40 @@ class Worker:
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
-            text=True,
+            bufsize=0,
             **_as_nobody(),
         )
-        self._timer = threading.Timer(timeout, self._proc.kill)
-        self._timer.daemon = True
-        self._timer.start()
+        self._deadline = time.monotonic() + timeout
+        self._unread = b""
         self._made = 0
+
+    # Reads and writes watch the clock themselves. Killing the submission isn't
+    # enough to end them, because a child it left behind can hold the pipes open.
+    def _wait(self, readers: list, writers: list) -> None:
+        left = self._deadline - time.monotonic()
+        if left <= 0 or not any(select.select(readers, writers, [], left)):
+            raise TimeoutError
+
+    def _send(self, text: str) -> None:
+        data = text.encode()
+        while data:
+            self._wait([], [self._proc.stdin])
+            data = data[os.write(self._proc.stdin.fileno(), data[: select.PIPE_BUF]) :]
+
+    def _receive(self) -> str:
+        while b"\n" not in self._unread:
+            self._wait([self._proc.stdout], [])
+            chunk = os.read(self._proc.stdout.fileno(), 1 << 16)
+            if not chunk or len(self._unread) > MAX_LINE:
+                raise ValueError
+            self._unread += chunk
+        line, _, self._unread = self._unread.partition(b"\n")
+        return line.decode()
 
     def _ask(self, *request: Any) -> Any:
         try:
-            self._proc.stdin.write(repr(request) + "\n")
-            self._proc.stdin.flush()
-            line = self._proc.stdout.readline(MAX_LINE)
-            ok, value = ast.literal_eval(line)
+            self._send(repr(request) + "\n")
+            ok, value = ast.literal_eval(self._receive())
         except (OSError, ValueError, TypeError, SyntaxError, MemoryError, RecursionError) as exc:
             raise SubmissionError(f"no usable answer from the submission ({type(exc).__name__})") from None
         if not ok:
@@ -179,8 +202,24 @@ class Worker:
         return Remote(self, self._made)
 
     def close(self) -> None:
-        self._timer.cancel()
         _stop(self._proc)
+        self._proc.stdin.close()
+        self._proc.stdout.close()
+
+
+@contextlib.contextmanager
+def single_file(submission: Path, name: str, timeout: float = 60) -> Iterator[Worker]:
+    """A worker for a one-file submission, run from a folder that holds nothing else."""
+    with tempfile.TemporaryDirectory() as tmp:
+        os.chmod(tmp, 0o755)
+        copy = Path(tmp) / "submission.py"
+        shutil.copyfile(submission, copy)
+        os.chmod(copy, 0o644)
+        worker = Worker(Path(tmp), copy.stem, name, timeout)
+        try:
+            yield worker
+        finally:
+            worker.close()
 
 
 class Remote:

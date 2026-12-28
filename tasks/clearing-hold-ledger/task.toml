@@ -3,7 +3,7 @@ artifacts = [{ source = "/task/environment/app", exclude = ["__pycache__"] }]
 
 [task]
 name = "gyanu2507/clearing-hold-ledger"
-version = "1.2"
+version = "1.3"
 description = "Repair a wallet ledger that replays clearing events with holds, releases and duplicate keys."
 
 [metadata]

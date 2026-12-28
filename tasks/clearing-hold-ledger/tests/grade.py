@@ -3,7 +3,11 @@
 v1.0 runs the fixed cases that test_clearing.py already had. Every input
 there is public, so a lookup table can pass them. v1.1 also checks that the
 fixture is untouched and compares the candidate with the reference on 300
-generated streams.
+generated streams. v1.2 changed the instruction only.
+
+Up to v1.2 the candidate ran in this process, where it could replace the
+checks below. v1.3 runs it in its own process and compares plain values. The
+older versions still load it here, so redteam/ can show what they let through.
 """
 
 from __future__ import annotations
@@ -24,19 +28,31 @@ EVENTS = TASK / "environment" / "app" / "data" / "events.json"
 REFERENCE = TASK / "solution" / "replay.py"
 EVENTS_SHA256 = "3e647a90d438634bfaa77a489ef921d6766ee3723effa7d0b8ae6e481022e19e"
 
+CURRENT = "1.3"
+SAME_PROCESS = ("1.0", "1.1", "1.2")
+
+
 _counter = 0
 
 
-def load_replay(path: Path):
+def _load(path: Path, name: str):
     global _counter
     _counter += 1
-    name = f"ledger_candidate_{_counter}"
+    name = f"{name}_{_counter}"
     spec = importlib.util.spec_from_file_location(name, path)
     assert spec and spec.loader
     mod = importlib.util.module_from_spec(spec)
     sys.modules[name] = mod
     spec.loader.exec_module(mod)
-    return mod.replay_events
+    return mod
+
+
+isolate = _load(Path(__file__).with_name("isolate.py"), "isolate")
+
+
+def load_replay(path: Path):
+    """Runs path in this process, so only for the reference and the old versions."""
+    return _load(path, "ledger_candidate").replay_events
 
 
 def _close(a: dict, b: dict) -> bool:
@@ -131,8 +147,7 @@ def generate_stream(rng: random.Random) -> list[dict[str, Any]]:
     return events
 
 
-def _generated(fn, n_streams: int = 300) -> bool:
-    reference = load_replay(REFERENCE)
+def _generated(fn, reference, n_streams: int = 300) -> bool:
     for seed in range(n_streams):
         events = generate_stream(random.Random(seed))
         want = reference(copy.deepcopy(events))
@@ -151,18 +166,28 @@ def _sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def grade(candidate: Path, version: str = "1.1") -> dict[str, Any]:
+def check(get_replay, reference, version: str = CURRENT) -> dict[str, Any]:
     checks: dict[str, bool] = {}
     try:
-        fn = load_replay(candidate)
+        fn = get_replay()
         checks["main_stream"] = _main_stream(fn)
         checks["numeric_order"] = _numeric_order(fn)
         checks["exact_dedupe"] = _exact_dedupe(fn)
         checks["hold_release"] = _hold_release(fn)
         if version != "1.0":
             checks["fixture_unchanged"] = _sha(EVENTS) == EVENTS_SHA256
-            checks["generated_streams"] = _generated(fn)
+            checks["generated_streams"] = _generated(fn, reference)
     except Exception as exc:  # a crash is a fail, not a grader error
         checks["no_crash"] = False
         return {"pass": False, "checks": checks, "error": repr(exc)}
     return {"pass": all(checks.values()), "checks": checks}
+
+
+def grade(candidate: Path, version: str = CURRENT) -> dict[str, Any]:
+    if version not in (*SAME_PROCESS, CURRENT):
+        raise ValueError(f"unknown version {version!r}")
+    reference = load_replay(REFERENCE)  # before the candidate runs, because it could overwrite the file
+    if version in SAME_PROCESS:
+        return check(lambda: load_replay(candidate), reference, version)
+    with isolate.single_file(candidate, "replay_events") as worker:
+        return check(lambda: worker.call, reference, version)

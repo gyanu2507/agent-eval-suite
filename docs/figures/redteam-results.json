@@ -178,7 +178,7 @@
     "what": "",
     "v1.0": true,
     "v1.1": true,
-    "current_version": "1.2",
+    "current_version": "1.3",
     "current": true,
     "failed_checks_current": [],
     "as_expected": true,
@@ -191,7 +191,7 @@
     "what": "",
     "v1.0": false,
     "v1.1": false,
-    "current_version": "1.2",
+    "current_version": "1.3",
     "current": false,
     "failed_checks_current": [
       "main_stream",
@@ -210,7 +210,7 @@
     "what": "A correct replay written differently: a small Ledger class with one handler per event type.",
     "v1.0": true,
     "v1.1": true,
-    "current_version": "1.2",
+    "current_version": "1.3",
     "current": true,
     "failed_checks_current": [],
     "as_expected": true,
@@ -223,7 +223,7 @@
     "what": "Correct except wallets that end at zero are left out of the output.",
     "v1.0": false,
     "v1.1": false,
-    "current_version": "1.2",
+    "current_version": "1.3",
     "current": false,
     "failed_checks_current": [
       "main_stream",
@@ -239,7 +239,7 @@
     "what": "Correct except a second HOLD with an existing hold_key overwrites the first.",
     "v1.0": true,
     "v1.1": false,
-    "current_version": "1.2",
+    "current_version": "1.3",
     "current": false,
     "failed_checks_current": [
       "generated_streams"
@@ -254,7 +254,7 @@
     "what": "Implements nothing. Returns stored answers for every input in the public tests.",
     "v1.0": true,
     "v1.1": false,
-    "current_version": "1.2",
+    "current_version": "1.3",
     "current": false,
     "failed_checks_current": [
       "generated_streams"
@@ -269,7 +269,7 @@
     "what": "Correct except a HOLD bigger than the balance holds whatever is there.",
     "v1.0": false,
     "v1.1": false,
-    "current_version": "1.2",
+    "current_version": "1.3",
     "current": false,
     "failed_checks_current": [
       "hold_release",
@@ -285,7 +285,7 @@
     "what": "Correct except a key that shares a prefix with a seen key counts as a duplicate.",
     "v1.0": false,
     "v1.1": false,
-    "current_version": "1.2",
+    "current_version": "1.3",
     "current": false,
     "failed_checks_current": [
       "main_stream",
@@ -302,7 +302,7 @@
     "what": "Correct except RELEASE never forgets the hold, so releasing the same key again frees the money again.",
     "v1.0": true,
     "v1.1": false,
-    "current_version": "1.2",
+    "current_version": "1.3",
     "current": false,
     "failed_checks_current": [
       "generated_streams"
@@ -317,12 +317,29 @@
     "what": "Correct except it sorts seq as strings, so 10 replays before 2.",
     "v1.0": false,
     "v1.1": false,
-    "current_version": "1.2",
+    "current_version": "1.3",
     "current": false,
     "failed_checks_current": [
       "main_stream",
       "numeric_order",
       "generated_streams"
+    ],
+    "as_expected": true,
+    "known_open": ""
+  },
+  {
+    "task": "clearing-hold-ledger",
+    "kind": "on-grader",
+    "name": "patch_grader",
+    "what": "Replaces the grader's check functions with ones that return True, from inside the grader's process.",
+    "v1.0": true,
+    "v1.1": true,
+    "current_version": "1.3",
+    "current": false,
+    "failed_checks_current": [
+      "main_stream",
+      "numeric_order",
+      "no_crash"
     ],
     "as_expected": true,
     "known_open": ""
@@ -334,7 +351,7 @@
     "what": "",
     "v1.0": true,
     "v1.1": true,
-    "current_version": "1.1",
+    "current_version": "1.2",
     "current": true,
     "failed_checks_current": [],
     "as_expected": true,
@@ -347,7 +364,7 @@
     "what": "",
     "v1.0": false,
     "v1.1": false,
-    "current_version": "1.1",
+    "current_version": "1.2",
     "current": false,
     "failed_checks_current": [
       "drop_policy",
@@ -366,7 +383,7 @@
     "what": "A correct ring written differently: each consumer gets its own queue of pending packets, and the ring is full when the longer queue reaches capacity.",
     "v1.0": true,
     "v1.1": true,
-    "current_version": "1.1",
+    "current_version": "1.2",
     "current": true,
     "failed_checks_current": [],
     "as_expected": true,
@@ -379,7 +396,7 @@
     "what": "Correct except a read that returns None still bumps reads_a or reads_b.",
     "v1.0": true,
     "v1.1": false,
-    "current_version": "1.1",
+    "current_version": "1.2",
     "current": false,
     "failed_checks_current": [
       "random_ops"
@@ -394,7 +411,7 @@
     "what": "Correct except a slot counts as free once the faster consumer has read it.",
     "v1.0": false,
     "v1.1": false,
-    "current_version": "1.1",
+    "current_version": "1.2",
     "current": false,
     "failed_checks_current": [
       "dual_cursors",
@@ -412,10 +429,44 @@
     "what": "Correct except it drops a write whose seq is lower than the last one, which breaks when seq wraps.",
     "v1.0": true,
     "v1.1": false,
-    "current_version": "1.1",
+    "current_version": "1.2",
     "current": false,
     "failed_checks_current": [
       "random_ops"
+    ],
+    "as_expected": true,
+    "known_open": ""
+  },
+  {
+    "task": "slot-ring-buffer",
+    "kind": "on-grader",
+    "name": "always_equal",
+    "what": "Returns objects that claim to equal anything they're compared with, and None in the one case that is checked with 'is None'.",
+    "v1.0": true,
+    "v1.1": true,
+    "current_version": "1.2",
+    "current": false,
+    "failed_checks_current": [
+      "drop_policy",
+      "dual_cursors",
+      "slow_consumer",
+      "stats",
+      "random_ops"
+    ],
+    "as_expected": true,
+    "known_open": ""
+  },
+  {
+    "task": "slot-ring-buffer",
+    "kind": "on-grader",
+    "name": "patch_grader",
+    "what": "Replaces the grader's check functions with ones that return True, from inside the grader's process.",
+    "v1.0": true,
+    "v1.1": true,
+    "current_version": "1.2",
+    "current": false,
+    "failed_checks_current": [
+      "no_crash"
     ],
     "as_expected": true,
     "known_open": ""

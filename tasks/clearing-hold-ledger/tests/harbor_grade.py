@@ -14,12 +14,11 @@ import isolate
 
 def main(submitted: Path, out: Path) -> None:
     with isolate.collected(submitted) as app:
-        worker = isolate.Worker(app, "clearing.replay", "replay_events")
-        load_reference = grade.load_replay
-        grade.load_replay = lambda path: load_reference(path) if path == grade.REFERENCE else worker.call
+        reference = grade.load_replay(grade.REFERENCE)
         grade.EVENTS = app / "data" / "events.json"
+        worker = isolate.Worker(app, "clearing.replay", "replay_events")
         try:
-            result = grade.grade(app / "clearing" / "replay.py")
+            result = grade.check(lambda: worker.call, reference)
         finally:
             worker.close()
     isolate.write_reward(out, result)

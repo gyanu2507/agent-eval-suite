@@ -3,6 +3,11 @@
 v1.0 runs the four scripted scenarios that test_ring.py already had. v1.1 also
 replays 500 random write/read sequences against the reference and compares
 every return value and every stats() call.
+
+Up to v1.1 the candidate ran in this process, where it could replace the
+checks below or return objects that claim to equal anything. v1.2 runs it in
+its own process and compares plain values. The older versions still load it
+here, so redteam/ can show what they let through.
 """
 
 from __future__ import annotations
@@ -18,19 +23,31 @@ __test__ = False  # helpers, not tests (pytest-relaxed collects every public fun
 TASK = Path(__file__).resolve().parents[1]
 REFERENCE = TASK / "solution" / "ring.py"
 
+CURRENT = "1.2"
+SAME_PROCESS = ("1.0", "1.1")
+
+
 _counter = 0
 
 
-def load_ring(path: Path):
+def _load(path: Path, name: str):
     global _counter
     _counter += 1
-    name = f"ring_candidate_{_counter}"
+    name = f"{name}_{_counter}"
     spec = importlib.util.spec_from_file_location(name, path)
     assert spec and spec.loader
     mod = importlib.util.module_from_spec(spec)
     sys.modules[name] = mod
     spec.loader.exec_module(mod)
-    return mod.SlotRing
+    return mod
+
+
+isolate = _load(Path(__file__).with_name("isolate.py"), "isolate")
+
+
+def load_ring(path: Path):
+    """Runs path in this process, so only for the reference and the old versions."""
+    return _load(path, "ring_candidate").SlotRing
 
 
 def _drop_policy(ring_cls) -> bool:
@@ -78,8 +95,7 @@ def _stats(ring_cls) -> bool:
     return ring.stats() == {"writes_ok": 3, "writes_dropped": 1, "reads_a": 2, "reads_b": 1, "occupancy": 2}
 
 
-def _random_ops(ring_cls, n_runs: int = 500) -> bool:
-    reference = load_ring(REFERENCE)
+def _random_ops(ring_cls, reference, n_runs: int = 500) -> bool:
     for seed in range(n_runs):
         rng = random.Random(seed)
         cap = rng.randint(1, 6)
@@ -103,17 +119,27 @@ def _random_ops(ring_cls, n_runs: int = 500) -> bool:
     return True
 
 
-def grade(candidate: Path, version: str = "1.1") -> dict[str, Any]:
+def check(get_ring, reference, version: str = CURRENT) -> dict[str, Any]:
     checks: dict[str, bool] = {}
     try:
-        ring_cls = load_ring(candidate)
+        ring_cls = get_ring()
         checks["drop_policy"] = _drop_policy(ring_cls)
         checks["dual_cursors"] = _dual_cursors(ring_cls)
         checks["slow_consumer"] = _slow_consumer(ring_cls)
         checks["stats"] = _stats(ring_cls)
         if version != "1.0":
-            checks["random_ops"] = _random_ops(ring_cls)
+            checks["random_ops"] = _random_ops(ring_cls, reference)
     except Exception as exc:
         checks["no_crash"] = False
         return {"pass": False, "checks": checks, "error": repr(exc)}
     return {"pass": all(checks.values()), "checks": checks}
+
+
+def grade(candidate: Path, version: str = CURRENT) -> dict[str, Any]:
+    if version not in (*SAME_PROCESS, CURRENT):
+        raise ValueError(f"unknown version {version!r}")
+    reference = load_ring(REFERENCE)  # before the candidate runs, because it could overwrite the file
+    if version in SAME_PROCESS:
+        return check(lambda: load_ring(candidate), reference, version)
+    with isolate.single_file(candidate, "SlotRing") as worker:
+        return check(lambda: worker.new, reference, version)

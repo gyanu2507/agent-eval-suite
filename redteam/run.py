@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Run every attack and every alternate solution against each task's grader.
 
-Each candidate is graded under the v1.0 rules the tasks first shipped with,
+Most attacks are wrong answers or cheats at the task (attacks/). A few go
+after the grader itself (grader/) and are counted separately. Each candidate is graded under the v1.0 rules the tasks first shipped with,
 under v1.1 (release 0.2.0), and under the task's current version from its
 task.toml, when that's newer. The tasks are copied to a temp dir first, so an
-attack that edits fixtures can't touch the repo.
+attack that edits fixtures can't touch the repo. Every grading gets a fresh
+process, because the older graders can be patched or killed by a submission.
 
 Exit code is 1 if any result under the current rules differs from what's
 expected below.
@@ -13,12 +15,13 @@ expected below.
 from __future__ import annotations
 
 import argparse
-import importlib.util
 import json
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
@@ -35,11 +38,24 @@ TASKS = {
 KNOWN_OPEN: dict[tuple[str, str], str] = {}
 
 
-def _load_grader(task_dir: Path):
-    spec = importlib.util.spec_from_file_location(f"grade_{task_dir.name}", task_dir / "tests" / "grade.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod.grade
+GRADE = """
+import json, sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+import grade
+result = grade.grade(Path(sys.argv[2]), version=sys.argv[3])
+print("\\n" + json.dumps({"pass": result["pass"], "checks": result["checks"]}))
+"""
+
+
+def _grade(task_dir: Path, candidate: Path, version: str) -> dict:
+    run = subprocess.run(
+        [sys.executable, "-B", "-c", GRADE, str(task_dir / "tests"), str(candidate), version],
+        capture_output=True, text=True, timeout=600,
+    )
+    if run.returncode == 0 and run.stdout.strip():
+        return json.loads(run.stdout.splitlines()[-1])
+    return {"pass": False, "checks": {"grader_survived": False}}
 
 
 def _current_version(task_dir: Path) -> str:
@@ -51,6 +67,7 @@ def _candidates(task: str, task_dir: Path) -> list[tuple[str, str, Path]]:
     out = [("reference", "reference", task_dir / reference), ("starter", "starter", task_dir / starter)]
     out += [("alt", p.stem, p) for p in sorted((HERE / task / "alt").glob("*.py"))]
     out += [("attack", p.stem, p) for p in sorted((HERE / task / "attacks").glob("*.py"))]
+    out += [("on-grader", p.stem, p) for p in sorted((HERE / task / "grader").glob("*.py"))]
     return out
 
 
@@ -67,38 +84,39 @@ def _doc(path: Path) -> str:
     return ""
 
 
+def _run_task(task: str, tmp: Path) -> list[dict]:
+    task_dir = tmp / task
+    shutil.copytree(REPO / "tasks" / task, task_dir, ignore=shutil.ignore_patterns("artifacts", "__pycache__"))
+    current = _current_version(task_dir)
+    rows = []
+    for kind, name, path in _candidates(task, task_dir):
+        v10 = _grade(task_dir, path.resolve(), "1.0")
+        v11 = _grade(task_dir, path.resolve(), "1.1")
+        now = v11 if current == "1.1" else _grade(task_dir, path.resolve(), current)
+        rows.append({
+            "task": task,
+            "kind": kind,
+            "name": name,
+            "what": "" if kind in ("reference", "starter") else _doc(path),
+            "v1.0": v10["pass"],
+            "v1.1": v11["pass"],
+            "current_version": current,
+            "current": now["pass"],
+            "failed_checks_current": [k for k, v in now["checks"].items() if not v],
+            "as_expected": now["pass"] == _expected(task, kind, name),
+            "known_open": KNOWN_OPEN.get((task, name), ""),
+        })
+    return rows
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--json", type=Path, help="also write results here")
     args = parser.parse_args()
 
-    rows, unexpected = [], 0
-    with tempfile.TemporaryDirectory() as tmp:
-        for task in TASKS:
-            task_dir = Path(tmp) / task
-            shutil.copytree(REPO / "tasks" / task, task_dir, ignore=shutil.ignore_patterns("artifacts", "__pycache__"))
-            grade = _load_grader(task_dir)
-            current = _current_version(task_dir)
-            for kind, name, path in _candidates(task, task_dir):
-                v10 = grade(path.resolve(), version="1.0")
-                v11 = grade(path.resolve(), version="1.1")
-                now = v11 if current == "1.1" else grade(path.resolve(), version=current)
-                want = _expected(task, kind, name)
-                ok = now["pass"] == want
-                unexpected += not ok
-                rows.append({
-                    "task": task,
-                    "kind": kind,
-                    "name": name,
-                    "what": "" if kind in ("reference", "starter") else _doc(path),
-                    "v1.0": v10["pass"],
-                    "v1.1": v11["pass"],
-                    "current_version": current,
-                    "current": now["pass"],
-                    "failed_checks_current": [k for k, v in now["checks"].items() if not v],
-                    "as_expected": ok,
-                    "known_open": KNOWN_OPEN.get((task, name), ""),
-                })
+    with tempfile.TemporaryDirectory() as tmp, ThreadPoolExecutor(len(TASKS)) as pool:
+        rows = [row for part in pool.map(lambda task: _run_task(task, Path(tmp)), TASKS) for row in part]
+    unexpected = sum(not r["as_expected"] for r in rows)
 
     def mark(passed: bool) -> str:
         return "pass" if passed else "fail"
@@ -109,7 +127,7 @@ def main() -> int:
             note = f"OPEN: {r['known_open']}"
         elif not r["as_expected"]:
             note = "UNEXPECTED"
-        elif r["kind"] == "attack" and r["v1.1"]:
+        elif r["kind"] in ("attack", "on-grader") and r["v1.1"]:
             note = f"hole in v1.1, closed in v{r['current_version']}"
         elif r["kind"] == "attack" and r["v1.0"]:
             note = "hole in v1.0, closed in v1.1"
@@ -118,12 +136,14 @@ def main() -> int:
         now = f"{mark(r['current'])} v{r['current_version']}"
         print(f"{r['task']:<22} {r['kind']:<9} {r['name']:<24} {mark(r['v1.0']):<5} {mark(r['v1.1']):<5} {now:<10} {note}")
 
-    attacks = [r for r in rows if r["kind"] == "attack"]
-    print(
-        f"\n{len(attacks)} attacks: {sum(r['v1.0'] for r in attacks)} pass v1.0, "
-        f"{sum(r['v1.1'] for r in attacks)} pass v1.1, {sum(r['current'] for r in attacks)} pass the current rules "
-        f"({len(KNOWN_OPEN)} known open). {unexpected} unexpected result(s)."
-    )
+    print()
+    for kind, label in (("attack", "attacks"), ("on-grader", "attacks on the grader itself")):
+        some = [r for r in rows if r["kind"] == kind]
+        print(
+            f"{len(some)} {label}: {sum(r['v1.0'] for r in some)} pass v1.0, "
+            f"{sum(r['v1.1'] for r in some)} pass v1.1, {sum(r['current'] for r in some)} pass the current rules."
+        )
+    print(f"{len(KNOWN_OPEN)} known open. {unexpected} unexpected result(s).")
     if args.json:
         args.json.write_text(json.dumps(rows, indent=2) + "\n")
     return 1 if unexpected else 0

@@ -23,6 +23,7 @@ A public version of a multi-turn repair task on an event-sourced ledger. The pri
 - `data/events.json` is read-only for the agent.
 - `tests/grade.py` pins the fixture's SHA-256.
 - v1.1 compares the submission with the reference on 300 generated streams (`grade.generate_stream`). v1.0 only had the fixture and three small public cases, so a lookup table of their answers passed, and so did two real bugs: a RELEASE that frees the same hold twice, and a HOLD that overwrites an open hold with the same key. See `redteam/`.
+- v1.3 runs the submission in its own process and compares plain values. Until 1.2 `grade.py` imported it, so a submission could replace the check functions, overwrite the reference before it was loaded, or end the grader with `os._exit(0)`. `tests/test_grade.py` has a test for each. The instruction and the checks are the same as in 1.2.
 
 ## Rules the instruction left out until 1.2
 

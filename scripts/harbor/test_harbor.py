@@ -2,13 +2,12 @@
 
 Each harbor_grade.py must agree with its grade.py on the reference, the
 starter and every red-team candidate, and must reject the probes, which go
-after the grader itself. scripts/harbor/check.py runs the same candidates in
+after the grading container. scripts/harbor/check.py runs the same candidates in
 containers.
 """
 
 from __future__ import annotations
 
-import importlib.util
 import json
 import os
 import shutil
@@ -48,8 +47,8 @@ def test_candidate_gets_the_expected_reward(c, tmp_path):
 
 
 def test_every_redteam_candidate_is_covered():
-    on_disk = {(p.parts[-3], p.stem) for p in (REPO / "redteam").glob("*/a*/*.py")}
-    assert {(c.task, c.name) for c in ALL if c.kind in ("alt", "attack")} == on_disk
+    on_disk = {(p.parts[-3], p.stem) for p in (REPO / "redteam").glob("*/*/*.py")}
+    assert {(c.task, c.name) for c in ALL if c.kind in ("alt", "attack", "on-grader")} == on_disk
     assert len([c for c in ALL if c.kind == "attack"]) == 24
 
 
@@ -96,14 +95,36 @@ def test_helper_modules_next_to_the_submission_work(tmp_path):
     assert grade_in_harbor("slot-ring-buffer", app, tmp_path / "logs")["pass"] is True
 
 
-def test_a_submission_that_hangs_is_stopped(tmp_path, monkeypatch):
-    spec = importlib.util.spec_from_file_location("isolate_under_test", HERE / "isolate.py")
-    isolate = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(isolate)
-    (tmp_path / "slow.py").write_text("def go():\n    while True: pass\n")
-    worker = isolate.Worker(tmp_path, "slow", "go", timeout=2)
-    with pytest.raises(isolate.SubmissionError):
-        worker.call()
+LEAVE_A_CHILD = "import os, time\nif os.fork() == 0:\n    {}\n    time.sleep(20)\n    os._exit(0)\nos._exit(0)\n"
+STALLS = {
+    "loops": "def go(*args):\n    while True: pass\n",
+    # The child keeps the pipe open after the submission itself is gone.
+    "leaves_a_child": LEAVE_A_CHILD.format("pass"),
+    "leaves_a_child_in_its_own_session": LEAVE_A_CHILD.format("os.setsid()"),
+    # Answers ahead of time and never reads a request, so the grader's own writes would block.
+    "never_reads": "import os, time\nfor fd in range(3, 12):\n    try: os.write(fd, b'(True, 1)\\n' * 1000)\n    except OSError: pass\ntime.sleep(20)\n",
+}
+
+
+@pytest.mark.parametrize("name", STALLS)
+def test_a_submission_that_stalls_is_stopped(name, tmp_path):
+    (tmp_path / "slow.py").write_text(STALLS[name])
+    code = """
+import sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+import isolate
+worker = isolate.Worker(Path(sys.argv[2]), "slow", "go", timeout=2)
+try:
+    for _ in range(1000):
+        worker.call("x" * 1000)
+except isolate.SubmissionError:
+    print("stopped")
+finally:
+    worker.close()
+"""
+    run = subprocess.run([sys.executable, "-B", "-c", code, str(HERE), str(tmp_path)], capture_output=True, text=True, timeout=10)
+    assert run.stdout.strip() == "stopped", run.stderr
 
 
 def test_generated_files_are_up_to_date():
